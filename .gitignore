@@ -1,0 +1,4 @@
+# the three programs are downloaded separately
+*.exe
+tools/mpv-log.txt
+work/

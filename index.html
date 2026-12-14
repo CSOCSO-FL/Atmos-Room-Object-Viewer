@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atmos Room Object Viewer</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#e8ecff;--mute:#9aa3c7;--zone:#111831;--line:#2b3662;--floor:#7391ff;--up:#ff8552}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0d18;--ink:#e8ecff;--mute:#9aa3c7;--zone:#111831;--line:#2b3662;--floor:#7391ff;--up:#ff8552}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+main{max-width:1500px;margin:0 auto;padding:16px}
+body.left main{margin:0}
+h1{font:600 24px "Space Grotesk",Inter,sans-serif;margin:0 0 4px}
+p{margin:0 0 8px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+button,select,input[type=number]{font:500 14px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:38px;padding:0 12px;cursor:pointer}
+button[aria-pressed=true]{background:var(--zone);border-color:var(--floor)}
+button.big{min-width:84px}
+input[type=range]{flex:1;min-width:200px}
+.time{font:600 18px/1 "Space Grotesk",Inter,sans-serif;font-variant-numeric:tabular-nums;min-width:120px;white-space:nowrap}
+label{display:inline-flex;gap:6px;align-items:center;color:var(--mute)}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media (min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.card h2{font:600 14px Inter,sans-serif;margin:2px 0 6px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+svg{display:block;width:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+#top{height:min(520px,60vh)} #side{height:min(520px,60vh)} #lanes{height:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:13px}
+td,th{padding:3px 6px;text-align:left;border-bottom:1px solid var(--line)}
+tr.sel{background:var(--zone)}  tr.off{opacity:.45}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.shares{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px}
+.sh{display:flex;align-items:center;gap:6px;font-size:13px}
+.sh i{flex:1;height:8px;background:var(--zone);border-radius:4px;overflow:hidden;display:block}
+.sh i b{display:block;height:100%}
+.sh span{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.err{color:#c0221a;font-weight:600}
+.mgrid{display:grid;gap:14px;grid-template-columns:1fr}@media (min-width:1100px){.mgrid{grid-template-columns:5fr 7fr 8fr}}.mrow{min-width:0}.mt{font:600 15px Inter,sans-serif;color:var(--mute)}.mrow svg{height:260px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:12px 0 0}.il{font:600 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.iv{font:600 16px Inter,sans-serif;margin-top:4px;word-break:break-word}
+.credit{font-size:13px;color:var(--mute);margin-top:16px}
+</style></head><body><main>
+<h1>Atmos Room Object Viewer</h1>
+<div class="card info" id="info">
+ <div><div class="il">Movie</div><div class="iv" id="src">-</div></div>
+ <div><div class="il">Atmos data covers</div><div class="iv" id="rng">-</div></div>
+ <div><div class="il">Objects moving now</div><div class="iv" id="act">-</div></div>
+ <div><div class="il">mpv</div><div class="iv" id="mpvst">Not connected</div></div>
+ <input type="text" id="len" style="display:none">
+</div>
+<p id="msg" style="margin:8px 0;font-size:14px;color:var(--mute)"></p>
+<div class="bar">
+ <span class="time" id="tm">0:00.0</span><span id="oor" style="display:none;font:700 14px Inter,sans-serif;color:#fff;background:#c0392b;border-radius:6px;padding:6px 10px"></span>
+ <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+ <button id="trails" type="button" aria-pressed="true">Trails</button>
+ <button id="labels" type="button" aria-pressed="true">Labels</button>
+ <span id="mpvbar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><input type="hidden" id="moff" value="0:00">
+  <label>Sync time shift (s) <input type="number" id="nudge" value="0" step="0.05" style="width:80px" title="Moves the objects a little earlier (+) or later (-) compared with the movie"></label></span>
+ <label>Ball size <select id="bs"><option value="1">Normal</option><option value="0.75" selected>Medium</option><option value="0.5">Small</option></select></label>
+ <label>Layout <select id="lay"></select></label>
+ <button id="vw" type="button">Top + Side view</button>
+ <button id="pos" type="button">Page to left</button>
+ <button id="theme" type="button">Light/Dark</button>
+</div>
+<div class="card" id="d3card" style="margin-bottom:12px"><h2>3D room</h2><svg id="d3" style="height:min(620px,70vh);touch-action:none;cursor:grab"></svg>
+<p class="hint" style="margin:8px 0 0;font-size:13px;opacity:.8"><b>Drag</b> to turn the room. <b>Hold Ctrl</b> and drag with the left mouse button to move the room around (it can only move a little). <b>Hold Ctrl</b> and turn the mouse wheel to zoom in and out. <b>Double-click</b> to put everything back.</p></div>
+<div class="grid" id="flat" style="display:none">
+ <div class="card"><h2>Top view (front at top)</h2><svg id="top"></svg></div>
+ <div class="card"><h2>Side view (front at left)</h2><svg id="side"></svg></div>
+</div>
+<div class="card" style="margin-top:12px"><h2 id="ctitle">Share of the total sound that each speaker plays (all active objects added together; each layout adds up to 100%)</h2>
+ <div class="mgrid">
+ <div class="mrow"><div class="mt">5.1.2</div><svg id="m0"></svg></div>
+ <div class="mrow"><div class="mt">7.1.4</div><svg id="m1"></svg></div>
+ <div class="mrow"><div class="mt">7.1.6</div><svg id="m2"></svg></div></div>
+ <p id="cnote" style="margin:6px 0 0;font-size:13px"></p></div>
+<div class="card" style="margin-top:12px"><h2>When each object is active (click to jump)</h2><svg id="lanes"></svg></div>
+<div style="margin-top:12px">
+ <div class="card"><h2>Objects</h2><table id="tbl"></table></div>
+</div>
+<p class="credit">Panning rules measured and modelled by azzy_mazzy (AudioScienceReview forum) from the Dolby Atmos Renderer 5.5.1. Viewer by CSOCSO, youtube.com/@CSOCSO. MIT License. Use only files from films you own. Not made by, or connected to, Dolby. Dolby and Atmos are trademarks of Dolby Laboratories.</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cl = (v,a,b) => Math.min(b, Math.max(a, v)), c01 = v => cl(v,0,1);
+const K = 155/160, YT = 80/155;
+const PAIRS = [
+  {k:'F',l:'Lfh',r:'Rfh',y:1},{k:'T',l:'Ltf',r:'Rtf',y:YT},{k:'M',l:'Ltm',r:'Rtm',y:0},{k:'R',l:'Ltr',r:'Rtr',y:-YT},{k:'H',l:'Lrh',r:'Rrh',y:-1}];
+const PRESETS = [['5.1',5,''],['5.1.2',5,'M'],['5.1.4 heights',5,'FH'],['5.1.4 tops',5,'TR'],['5.1.6',5,'TMR'],
+  ['7.1',7,''],['7.1.2',7,'M'],['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR']];
+const s2 = p => Math.sin(Math.PI*c01(p)/2)**2, c2 = p => Math.cos(Math.PI*c01(p)/2)**2;
+const q = (v,n) => Math.ceil(v*n-0.5)/n;
+/* the verified panning function of the Atmos Room Panner (no faux panner here) */
+function pan(st) {
+  const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor === 7;
+  const act = PAIRS.filter(p => st.pairs[p.k]);
+  const up = act.length ? s2(Z) : 0, down = 1-up, g = {};
+  const front = Y > 0 ? s2(Y) : 0, rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1-front-rear;
+  const lf = X <= 0 ? c2(X+1) : 0, rf = X >= 0 ? s2(X) : 0, lw = c2((X+1)/2);
+  g.L = down*front*lf; g.C = down*front*(1-lf-rf); g.R = down*front*rf;
+  g.Ls = down*side*lw; g.Rs = down*side*(1-lw);
+  if (f7) { g.Lrs = down*rear*lw; g.Rrs = down*rear*(1-lw); }
+  const lt = c2(cl(X*K,-0.5,0.5)+0.5), share = {};
+  act.forEach(p => share[p.k] = 0);
+  if (act.length) {
+    const n = act.length;
+    if (Y >= act[0].y) share[act[0].k] = 1;
+    else if (Y <= act[n-1].y) share[act[n-1].k] = 1;
+    else for (let i = 0; i < n-1; i++) { const a = act[i], b = act[i+1];
+      if (Y <= a.y && Y >= b.y) { const t = (Y-b.y)/(a.y-b.y); share[a.k] = s2(t); share[b.k] = c2(t); break; } }
+  }
+  act.forEach(p => { g[p.l] = up*share[p.k]*lt; g[p.r] = up*share[p.k]*(1-lt); });
+  const base = (f7 ? 0 : -1.5) + (act.length === 0 ? -1.5 : act.length === 1 ? -0.75 : 0);
+  const w = c01(c01((1-Y)/1.2) + c01((Z-0.2)/0.8)), m = st.trims ? 10**(base*w/10) : 1;
+  for (const k in g) g[k] *= m;
+  return g;
+}
+
+/* ---------- parsing ---------- */
+let objs = [], dur = 0, sr = 48000, allIds = [], bedIds = [], lv = null;
+function parse(text) {
+  const lines = text.split(/\r?\n/);
+  let rate = 48000, ev = null; const evs = [];
+  for (const raw of lines) {
+    let m;
+    if ((m = raw.match(/^sampleRate:\s*(\d+)/))) { rate = +m[1]; continue; }
+    if ((m = raw.match(/^\s*-\s*ID:\s*(\d+)/))) { ev = {id:+m[1]}; evs.push(ev); continue; }
+    if (!ev) continue;
+    if ((m = raw.match(/^\s+samplePos:\s*(\d+)/))) ev.s = +m[1];
+    else if ((m = raw.match(/^\s+active:\s*(true|false)/))) ev.active = m[1] === 'true';
+    else if ((m = raw.match(/^\s+pos:\s*\[\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*,\s*([-\d.eE+]+)\s*\]/))) ev.pos = [+m[1], +m[2], +m[3]];
+  }
+  if (!evs.length || !evs.some(e => e.s != null)) throw new Error('This does not look like a truehdd .atmos.metadata file (no events found).');
+  const by = new Map(); let last = 0;
+  for (const e of evs) {
+    if (e.s == null) continue;
+    last = Math.max(last, e.s);
+    let o = by.get(e.id); if (!o) by.set(e.id, o = {id:e.id, snaps:[], cur:{a:false, p:[0,0,0]}, hasPos:false});
+    if (e.active != null) o.cur.a = e.active;
+    if (e.pos) { o.cur.p = e.pos; o.hasPos = true; }
+    if (e.active == null && !e.pos) continue;
+    o.snaps.push({t:e.s/rate, a:o.cur.a, p:o.cur.p.slice()});
+  }
+  const list = [...by.values()].filter(o => o.hasPos).sort((a,b) => a.id-b.id);
+  if (!list.length) throw new Error('No object positions found in this file (only beds).');
+  list.forEach(o => { o.n = o.snaps.length; o.firstActive = (o.snaps.find(s => s.a) || o.snaps[0]).t; });
+  return {list, rate, end:last/rate, allIds:[...new Set(evs.map(e => e.id))].sort((a,b) => a-b), bedIds:[...new Set(evs.map(e => e.id))].filter(id => !by.has(id) || !by.get(id).hasPos).sort((a,b) => a-b)};
+}
+/* state of an object at time t: position, active, with a short smoothing like the renderer's */
+function at(o, t) {
+  const sn = o.snaps; let lo = 0, hi = sn.length-1;
+  if (t < sn[0].t) return {a:false, p:sn[0].p};
+  while (lo < hi) { const mid = (lo+hi+1) >> 1; if (sn[mid].t <= t) lo = mid; else hi = mid-1; }
+  const c = sn[lo], pr = lo > 0 ? sn[lo-1] : null;
+  if (!c.a) return {a:false, p:c.p};
+  if (pr && pr.a) { const f = 1 - Math.exp(-(t-c.t)/0.03); return {a:true, p:c.p.map((v,i) => pr.p[i]+(v-pr.p[i])*f)}; }
+  return {a:true, p:c.p};
+}
+const COLORS = ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#0aa5a5','#c4a000','#f032e6','#808000','#008080','#9a6324','#800000','#000075','#a09090'];
+const colorOf = o => COLORS[objs.indexOf(o) % COLORS.length];
+
+/* ---------- state ---------- */
+let ballK = 0.75, T = 0, playing = false, last = 0, sel = null, layIdx = 7, trims = false, loop = false, showTrails = true, showLabels = true, speed = 1;
+const topSvg = $('top'), sideSvg = $('side'), lanes = $('lanes');
+const fmt = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+PRESETS.forEach((p,i) => $('lay').insertAdjacentHTML('beforeend', `<option value="${i}">${p[0]}</option>`));
+$('bs').onchange = () => { ballK = +$('bs').value; draw(); };
+$('lay').value = layIdx;
+$('lay').onchange = () => { layIdx = +$('lay').value; draw(); };
+
+const fmtL = t => { t = Math.round(t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60; return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
+const parseL = v => { const p = String(v).trim().split(':').map(Number); if (!p.length || p.some(x => !isFinite(x))) return 0; return p.reduce((a,x) => a*60 + x, 0); };
+function load(text, defLen) {
+  $('msg').textContent = ''; $('msg').style.color = '';
+  try {
+    const r = parse(text); objs = r.list; sr = r.rate; allIds = r.allIds; bedIds = r.bedIds; lv = null; dur = Math.ceil(defLen || r.end + 2);
+    $('len').value = fmtL(dur); T = 0; sel = null;
+    buildTable(); buildLanes(); draw();
+  } catch (e) { $('msg').textContent = e.message; }
+}
+/* the .atmos.audio file is a CAF: read only its header to get the length (frames / sample rate) */
+function cafFromBuf(buf, fsize) {
+  const v = new DataView(buf), tag = (o) => String.fromCharCode(...new Uint8Array(buf, o, 4));
+  if (buf.byteLength < 16 || tag(0) !== 'caff') return 0;
+  let o = 8, rate = 0, bpp = 0, fpp = 1;
+  while (o + 12 <= buf.byteLength) {
+    const t = tag(o), size = Number(v.getBigInt64(o + 4)), body = o + 12;
+    if (t === 'desc') { rate = v.getFloat64(body); bpp = v.getUint32(body + 16); fpp = v.getUint32(body + 20) || 1; }
+    if (t === 'data') {
+      const bytes = size < 0 ? fsize - body : size - 4;
+      return rate && bpp ? bytes / bpp * fpp / rate : 0;
+    }
+    if (size < 0) break; o = body + size;
+  }
+  return 0;
+}
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => e.preventDefault());
+
+/* ---------- drawing ---------- */
+function viewBox(s) { const W = s.clientWidth, H = s.clientHeight; s.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W,H]; }
+const SPK_ALL = [['L',-1,1],['C',0,1],['R',1,1],['Ls',-1,0],['Rs',1,0],['Lrs',-1,-1],['Rrs',1,-1]];
+const spk = () => PRESETS[layIdx][1] === 7 ? SPK_ALL : SPK_ALL.filter(a => a[0] !== 'Lrs' && a[0] !== 'Rrs');
+function drawTop() {
+  const [W,H] = viewBox(topSvg); if (!W) return;
+  const py = 34, bh = H-2*py, bw = Math.min(bh*0.82, W-100), ox = (W-bw)/2, X = x => ox + (x+1)/2*bw, Y = y => py + (1-y)/2*bh;
+  let h = `<rect x="${X(-1)}" y="${Y(1)}" width="${X(1)-X(-1)}" height="${Y(-1)-Y(1)}" fill="var(--zone)" stroke="var(--line)" stroke-width="2"/>`;
+  spk().forEach(([n,x,y]) => h += `<circle cx="${X(x)}" cy="${Y(y)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/><text x="${X(x)}" y="${Y(y)+(y>0?-12:y<0?20:-12)}" text-anchor="middle">${n}</text>`);
+  const act = actPairs();
+  act.forEach(p => [-YT,YT].forEach(sx => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`));
+  objs.forEach(o => {
+    const c = colorOf(o);
+    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const s = at(o, T-k*0.08); if (s.a) pts.push(`${X(s.p[0]).toFixed(1)},${Y(s.p[1]).toFixed(1)}`); } if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="3"/>`; }
+    const s = at(o, T); if (!s.a) return;
+    const r = (5 + 6*s.p[2])*ballK;
+    h += `<circle cx="${X(s.p[0])}" cy="${Y(s.p[1])}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
+    if (o === sel) h += `<circle cx="${X(s.p[0])}" cy="${Y(s.p[1])}" r="${r+5}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    if (showLabels) h += `<text x="${X(s.p[0])+r+3}" y="${Y(s.p[1])-r}">${o.id}</text>`;
+  });
+  topSvg.innerHTML = h;
+}
+function drawSide() {
+  const [W,H] = viewBox(sideSvg); if (!W) return;
+  const bw = W-100, bh = Math.min(bw/2.4, H-80), ox = 50, oy = (H-bh)/2, Yx = y => ox + (1-y)/2*bw, Zy = z => oy + bh - z*bh;
+  let h = `<rect x="${Yx(1)}" y="${Zy(1)}" width="${Yx(-1)-Yx(1)}" height="${Zy(0)-Zy(1)}" fill="var(--zone)" stroke="var(--line)" stroke-width="2"/>`;
+  (PRESETS[layIdx][1] === 7 ? [1,0,-1] : [1,0]).forEach(y => h += `<circle cx="${Yx(y)}" cy="${Zy(0)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/>`);
+  actPairs().forEach(p => h += `<circle cx="${Yx(p.y)}" cy="${Zy(1)}" r="6" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`);
+  h += `<text x="${Yx(1)}" y="${oy+bh+26}" text-anchor="middle">front</text><text x="${Yx(-1)}" y="${oy+bh+26}" text-anchor="middle">back</text><text x="${ox-10}" y="${Zy(1)+4}" text-anchor="end">ceiling</text><text x="${ox-10}" y="${Zy(0)+4}" text-anchor="end">ear</text>`;
+  objs.forEach(o => {
+    const c = colorOf(o);
+    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const s = at(o, T-k*0.08); if (s.a) pts.push(`${Yx(s.p[1]).toFixed(1)},${Zy(s.p[2]).toFixed(1)}`); } if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="3"/>`; }
+    const s = at(o, T); if (!s.a) return;
+    h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${8*ballK}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
+    if (o === sel) h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${13*ballK}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    if (showLabels) h += `<text x="${Yx(s.p[1])+11}" y="${Zy(s.p[2])-8}">${o.id}</text>`;
+  });
+  sideSvg.innerHTML = h;
+}
+/* ---------- 3D room ---------- */
+const d3 = $('d3'), HH = 0.7;
+let cam = {yaw:0.65, pitch:0.42, D:4.6, px:0, py:0}, show3d = true;
+const camDef = () => ({yaw:0.65, pitch:0.42, D:4.6, px:0, py:0});
+function proj(W, H) {
+  const ca = Math.cos(cam.yaw), sa = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), f = Math.min(W*0.8, H*1.45);
+  return (x, y, z) => {            // x right, y front (+1), z 0..1 -> up
+    const X = x, Y = z*HH - HH/2, Zd = y - 0.0;
+    const x1 = X*ca + Zd*sa, z1 = -X*sa + Zd*ca;
+    const y2 = Y*cp + z1*sp, z2 = z1*cp - Y*sp, dep = z2 + cam.D, k = f/dep;
+    return {x:W/2 + cam.px*W + x1*k, y:H*0.37 + cam.py*H - y2*k, d:dep, k};
+  };
+}
+function draw3D() {
+  const W = d3.clientWidth, H = d3.clientHeight; if (!W || !H) return;
+  d3.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const P = proj(W, H), poly = (pts, attr) => `<polygon points="${pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" ${attr}/>`;
+  const ln = (a, b, attr) => `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" ${attr}/>`;
+  let h = '';
+  h += poly([P(-1,-1,0),P(1,-1,0),P(1,1,0),P(-1,1,0)], 'fill="var(--zone)" fill-opacity=".7"');
+  for (let g = -0.5; g < 1; g += 0.5) { h += ln(P(g,-1,0), P(g,1,0), 'stroke="var(--line)" stroke-opacity=".6"'); h += ln(P(-1,g,0), P(1,g,0), 'stroke="var(--line)" stroke-opacity=".6"'); }
+  const c = [[-1,-1,0],[1,-1,0],[1,1,0],[-1,1,0],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]].map(v => P(...v));
+  h += poly([c[3],c[2],c[6],c[7]], 'fill="var(--zone)" fill-opacity=".35"');                       // front wall
+  h += poly([P(-0.55,1,0.12),P(0.55,1,0.12),P(0.55,1,0.78),P(-0.55,1,0.78)], 'fill="var(--bg)" fill-opacity=".85" stroke="var(--floor)" stroke-width="2.5"');
+  [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => h += ln(c[a], c[b], 'stroke="var(--line)" stroke-width="1.5"'));
+  const sp = P(0,1,0.82); h += `<text x="${sp.x}" y="${sp.y-6}" text-anchor="middle">screen</text>`;
+  spk().forEach(([n,x,y]) => { const p = P(x,y,0), r = Math.max(3, 0.035*p.k); h += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/><text x="${p.x}" y="${p.y+r+12}" text-anchor="middle">${n}</text>`; });
+  actPairs().forEach(pr => [-YT,YT].forEach(sx => { const p = P(sx,pr.y,1), r = Math.max(3, 0.03*p.k); h += `<rect x="${p.x-r}" y="${p.y-r}" width="${2*r}" height="${2*r}" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`; }));
+  const items = [];
+  objs.forEach(o => {
+    const s = at(o, T); if (!s.a) return;
+    const col = colorOf(o);
+    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const t = at(o, T-k*0.08); if (t.a) pts.push(P(t.p[0], t.p[1], t.p[2])); } if (pts.length > 1) h += `<polyline points="${pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`; }
+    const b = P(s.p[0], s.p[1], s.p[2]), fl = P(s.p[0], s.p[1], 0);
+    h += ln(b, fl, `stroke="${col}" stroke-opacity=".5" stroke-dasharray="3 4"`) + `<ellipse cx="${fl.x}" cy="${fl.y}" rx="${0.05*fl.k}" ry="${0.02*fl.k}" fill="${col}" fill-opacity=".45"/>`;
+    items.push({o, b, col});
+  });
+  items.sort((a,b) => b.b.d - a.b.d).forEach(({o,b,col}) => {
+    const r = Math.max(5*ballK, 0.075*b.k*ballK);
+    h += `<circle cx="${b.x}" cy="${b.y}" r="${r}" fill="${col}" stroke="var(--bg)" stroke-width="2"/><circle cx="${b.x-r*0.3}" cy="${b.y-r*0.3}" r="${r*0.3}" fill="#fff" fill-opacity=".55"/>`;
+    if (o === sel) h += `<circle cx="${b.x}" cy="${b.y}" r="${r+5}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+    if (showLabels) h += `<text x="${b.x+r+3}" y="${b.y-r}">${o.id}</text>`;
+  });
+  d3.innerHTML = h;
+}
+let drag3 = null;
+d3.addEventListener('pointerdown', e => { drag3 = {x:e.clientX, y:e.clientY, pan:e.ctrlKey}; d3.setPointerCapture(e.pointerId); d3.style.cursor = 'grabbing'; });
+d3.addEventListener('pointermove', e => {
+  if (!drag3) return;
+  const dx = e.clientX-drag3.x, dy = e.clientY-drag3.y;
+  if (drag3.pan) { cam.px = cl(cam.px + dx/d3.clientWidth, -0.25, 0.25); cam.py = cl(cam.py + dy/d3.clientHeight, -0.2, 0.2); }
+  else { cam.yaw -= dx*0.008; cam.pitch = cl(cam.pitch + dy*0.008, -0.2, 1.5); }
+  drag3 = {x:e.clientX, y:e.clientY, pan:drag3.pan}; draw();
+});
+d3.addEventListener('pointerup', () => { drag3 = null; d3.style.cursor = 'grab'; });
+d3.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); cam.D = cl(cam.D*(e.deltaY > 0 ? 1.08 : 0.92), 2.4, 10); draw(); }, {passive:false});
+d3.addEventListener('dblclick', () => { cam = camDef(); draw(); });
+$('vw').onclick = () => { show3d = !show3d; $('d3card').style.display = show3d ? '' : 'none'; $('flat').style.display = show3d ? 'none' : ''; $('vw').textContent = show3d ? 'Top + Side view' : '3D view'; draw(); };
+function actPairs(li = layIdx) {
+  const code = PRESETS[li][2], keys = code === 'FH' ? ['F','H'] : code === 'TR' ? ['T','R'] : code === 'TMR' ? ['T','M','R'] : code === 'M' ? ['M'] : [];
+  return PAIRS.filter(p => keys.includes(p.k));
+}
+function stFor(p, li = layIdx) { const pairs = {}; actPairs(li).forEach(a => pairs[a.k] = true); return {x:p[0], y:p[1], z:p[2], floor:PRESETS[li][1], pairs, trims}; }
+/* ---------- combined speaker use: level bars for three layouts ---------- */
+const METERS = ['5.1.2', '7.1.4 tops', '7.1.6'];
+/* ---- real loudness: one RMS value per channel every 100 ms, measured by ffmpeg from the .atmos.audio file ---- */
+function parseLevels(text) {
+  const chans = [], frames = []; let fr = -1, maxc = 0;
+  for (const line of text.split('\n')) {
+    if (line.charCodeAt(0) === 102 && line.startsWith('frame:')) { fr++; continue; }          // "frame:..."
+    const m = line.match(/^lavfi\.astats\.(\d+)\.RMS_level=(\S+)/); if (!m || fr < 0) continue;
+    const c = +m[1] - 1; (chans[c] = chans[c] || []); const v = parseFloat(m[2]); chans[c][fr] = isFinite(v) ? v : -120; if (c + 1 > maxc) maxc = c + 1;
+  }
+  return {dt:0.1, n:fr + 1, c:maxc, d:chans};
+}
+const levelAt = (ch, t) => { if (!lv || !lv.d[ch]) return -120; const v = lv.d[ch][Math.floor(t / lv.dt)]; return v === undefined ? -120 : v; };
+const BEDSPK = {0:'L', 1:'R', 2:'C', 3:'LFE', 4:'Ls', 5:'Rs', 6:'Lrs', 7:'Rrs', 8:'Ltm', 9:'Rtm'};
+function levelsUsable() { return !!(lv && lv.c >= allIds.length && allIds.length); }
+function drawContrib() {
+  let n = 0; objs.forEach(o => { if (at(o, T).a) n++; });
+  const lvl = levelsUsable();
+  $('ctitle').textContent = lvl ? 'Speaker levels in dB (measured loudness of every active object, mixed down to each layout)' : 'Share of the total sound that each speaker plays (all active objects added together; each layout adds up to 100%)';
+  $('cnote').textContent = lvl ? (n + ' active object' + (n === 1 ? '' : 's') + '. Bars show the level in dB below full scale, from -60 to 0, measured from the movie\'s own audio. Fixed bed channels are included, added straight to the nearest speaker.')
+    : (n ? n + ' active object' + (n > 1 ? 's' : '') + ', each counted equally (no loudness file was loaded, so this is only a share). The top of a bar is 100% of the total. The fixed bed channels and the LFE are not included.' : 'No active objects at this moment.');
+  METERS.forEach((name, mi) => {
+    const li = PRESETS.findIndex(p => p[0] === name), svg = $('m' + mi), [W,H] = viewBox(svg); if (!W || li < 0) return;
+    const floor = ['L','C','R','Ls','Rs','Lrs','Rrs'].filter(k => PRESETS[li][1] === 7 || (k !== 'Lrs' && k !== 'Rrs'));
+    const ups = actPairs(li).flatMap(p => [p.l, p.r]), has = k => floor.includes(k) || ups.includes(k);
+    const tot = {}; let sum = 0, lfe = 0;
+    const add = (k, p) => { tot[k] = (tot[k] || 0) + p; };
+    objs.forEach(o => {
+      const s = at(o, T); if (!s.a) return;
+      const p = lvl ? Math.pow(10, levelAt(allIds.indexOf(o.id), T) / 10) : 1;
+      const g = pan(stFor(s.p, li)); for (const k in g) { add(k, p * g[k]); sum += p * g[k]; }
+    });
+    if (lvl) bedIds.forEach(id => {
+      const p = Math.pow(10, levelAt(allIds.indexOf(id), T) / 10), nm = BEDSPK[id];
+      if (!nm || p <= 0) return;
+      if (nm === 'LFE') { lfe += p; return; }
+      const side = nm.startsWith('L') ? 'L' : 'R';
+      if (nm === 'Lrs' || nm === 'Rrs') add(has(nm) ? nm : (side === 'L' ? 'Ls' : 'Rs'), p);
+      else if (nm === 'Ltm' || nm === 'Rtm') {
+        if (has(nm)) add(nm, p);
+        else { const alt = side === 'L' ? [['Ltf','Ltr'],['Lfh','Lrh']] : [['Rtf','Rtr'],['Rfh','Rrh']], pr = alt.find(a => a.every(has)); if (pr) pr.forEach(k => add(k, p/2)); else add(side === 'L' ? 'Ls' : 'Rs', p); }
+      } else add(nm, p);
+    });
+    const list = floor.map(k => ({k, up:false})).concat(ups.map(k => ({k, up:true})));
+    if (lvl && bedIds.some(id => BEDSPK[id] === 'LFE')) list.push({k:'LFE', up:false, lfe:true});
+    const top = 18, bot = 22, hh = H - top - bot, gap = 4, bw = Math.min(46, (W - gap*(list.length+1))/list.length), x0 = (W - list.length*(bw+gap) + gap)/2;
+    let h = '';
+    const grid = lvl ? [0,-10,-20,-30,-40,-50,-60] : [100,75,50,25,0];
+    grid.forEach(d => { const y = top + hh*(lvl ? (-d/60) : (1 - d/100)); h += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-opacity="${(d === grid[0] || d === grid[grid.length-1]) ? 0.9 : 0.45}"/>`; });
+    list.forEach((it, i) => {
+      const x = x0 + i*(bw+gap); let f, label;
+      if (lvl) {
+        const p = it.lfe ? lfe : (tot[it.k] || 0), db = p > 0 ? 10*Math.log10(p) : -120;
+        f = cl((db + 60)/60, 0, 1); label = db > -60 ? String(Math.round(db)).replace('-', '−') : '';
+      } else { const v = sum > 0 ? (tot[it.k] || 0)/sum : 0; f = cl(v, 0, 1); label = v >= 0.0005 ? (v*100).toFixed(v < 0.1 ? 1 : 0) + '%' : ''; }
+      const bh = hh*f, col = it.lfe ? 'var(--mute)' : (it.up ? 'var(--up)' : 'var(--floor)');
+      h += `<rect x="${x}" y="${top}" width="${bw}" height="${hh}" fill="var(--zone)" rx="3"/>`;
+      if (bh > 0) h += `<rect x="${x}" y="${top+hh-bh}" width="${bw}" height="${bh}" fill="${col}" rx="3"/>`;
+      h += `<text x="${x+bw/2}" y="${H-6}" text-anchor="middle">${it.k}</text>` + (label ? `<text x="${x+bw/2}" y="${Math.max(12, top+hh-bh-4)}" text-anchor="middle" style="font-weight:600;font-size:11px">${label}</text>` : '');
+    });
+    svg.innerHTML = h;
+  });
+}
+function drawShares() {
+  if (!sel || !$('shares')) return;
+  const s = at(sel, T); $('selname').textContent = `Object ${sel.id}` + (s.a ? `  (${s.p.map(v => v.toFixed(2)).join(', ')})` : '  (not active)');
+  if (!s.a) { $('shares').innerHTML = '<span style="color:var(--mute)">Not active at this moment.</span>'; return; }
+  const g = pan(stFor(s.p)), floorN = ['L','C','R','Ls','Rs','Lrs','Rrs'].filter(n => n in g), upN = actPairs().flatMap(p => [p.l,p.r]);
+  const row = (n, up) => { const v = g[n] || 0; return `<div class="sh"><span style="min-width:30px;text-align:left;color:var(--mute)">${n}</span><i><b style="width:${(v*100).toFixed(1)}%;background:var(${up?'--up':'--floor'})"></b></i><span>${v < 0.0005 ? '' : (v*100).toFixed(v < 0.1 ? 1 : 0)+'%'}</span></div>`; };
+  const note = PRESETS[layIdx][3] ? '<div style="grid-column:1/-1;color:var(--mute);font-size:12px">The wide speakers (Lw/Rw) of a 9.1 layout are not modelled here; the shares shown are those of 7.1.6.</div>' : '';
+  $('shares').innerHTML = note + floorN.map(n => row(n,false)).join('') + upN.map(n => row(n,true)).join('');
+}
+function buildTable() {
+  $('tbl').innerHTML = '<tr><th>ID</th><th>On</th><th>x</th><th>y</th><th>z</th><th>moves</th></tr>' + objs.map(o => `<tr data-id="${o.id}"><td><span class="dot" style="background:${colorOf(o)}"></span>${o.id}</td><td></td><td></td><td></td><td></td><td>${o.n}</td></tr>`).join('');
+  
+}
+function updateTable() {
+  [...$('tbl').rows].forEach(r => { if (!r.dataset.id) return; const o = objs.find(o => o.id == r.dataset.id), s = at(o, T);
+    r.className = (o === sel ? 'sel ' : '') + (s.a ? '' : 'off');
+    r.cells[1].textContent = s.a ? '●' : ''; [2,3,4].forEach(i => r.cells[i].textContent = s.a ? s.p[i-2].toFixed(2) : ''); });
+}
+const LW = 40;
+function buildLanes() {
+  const W = lanes.clientWidth || 900, rh = 18, H = objs.length*rh + 24; lanes.style.height = H + 'px'; lanes.setAttribute('viewBox', `0 0 ${W} ${H}`); lanes._W = W;
+  const X = t => LW + t/dur*(W-LW-10); let h = '';
+  objs.forEach((o,i) => {
+    h += `<text x="2" y="${i*rh+13}">${o.id}</text><rect x="${LW}" y="${i*rh+3}" width="${W-LW-10}" height="${rh-6}" fill="var(--zone)"/>`;
+    o.snaps.forEach((s,k) => { if (!s.a) return; const e = k+1 < o.snaps.length ? o.snaps[k+1].t : dur; if (e <= s.t) return;
+      h += `<rect x="${X(s.t)}" y="${i*rh+3}" width="${Math.max(1, X(Math.min(e,dur))-X(s.t))}" height="${rh-6}" fill="${colorOf(o)}" opacity=".85"/>`; });
+  });
+  h += `<line id="cursor" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`;
+  lanes.innerHTML = h;
+}
+lanes.addEventListener('pointerdown', e => { const r = lanes.getBoundingClientRect(), W = lanes._W || r.width, x = (e.clientX-r.left)/r.width*W; T = cl((x-LW)/(W-LW-10), 0, 1)*dur; draw(); });
+function draw() {
+  if (!objs.length) return;
+  const o0 = parseL($('moff').value) || 0, hms = t => { t = Math.round(t); return Math.floor(t/3600) + ':' + String(Math.floor(t%3600/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); }, rem = Math.ceil(Math.max(0, dur - T - 0.001));
+  $('rng').textContent = hms(o0) + ' - ' + hms(o0 + dur) + '  (' + fmtL(dur) + ')'; const na = objs.filter(o => at(o, T).a).length; $('act').textContent = na + ' of ' + objs.length;
+  $('tm').textContent = '-' + Math.floor(rem/60) + ':' + String(rem%60).padStart(2,'0') + '  @ ' + hms(o0) + ' - ' + hms(o0 + dur); $('seek').value = Math.round(T/dur*1000);
+  const c = $('cursor'), W = lanes._W || 900; if (c) { const x = LW + T/dur*(W-LW-10); c.setAttribute('x1', x); c.setAttribute('x2', x); }
+  if (show3d) draw3D(); else { drawTop(); drawSide(); } drawShares(); drawContrib(); updateTable();
+}
+/* ---------- follow mpv (only when the page is served by Watch-With-mpv) ---------- */
+let mpvOn = false, mp = null, mpvTimer = 0;
+const mpvOffset = () => parseL($('moff').value) - (+$('nudge').value || 0);
+async function mpvPoll() {
+  try {
+    const r = await fetch('/time', {cache:'no-store'}), j = await r.json(), now = performance.now();
+    if (j.closed) { $('mpvst').textContent = 'mpv was closed'; mpvOn = false; clearInterval(mpvTimer); return; }
+    if (j.t == null) { $('mpvst').textContent = 'Waiting for mpv...'; return; }
+    mp = {t:j.t, pause:!!j.pause, at:now}; if (mpvOn) $('mpvst').textContent = (objs.length && j.t - mpvOffset() > dur + 0.5) ? 'mpv is past the end of the Atmos data' : (j.pause ? 'Following mpv (paused)' : 'Following mpv (playing)');
+  } catch (e) { $('mpvst').textContent = 'Lost the connection to the helper'; }
+}
+function mpvStart() { mpvOn = true; clearInterval(mpvTimer); mpvTimer = setInterval(mpvPoll, 100); mpvPoll(); }
+if (location.protocol.startsWith('http')) fetch('/time', {cache:'no-store'}).then(r => r.ok ? r.json() : Promise.reject()).then(async () => {
+  $('mpvbar').style.display = 'flex'; mpvStart();
+  /* the helper may already have the Atmos files: load them without any dragging */
+  try {
+    const info = await (await fetch('/info', {cache:'no-store'})).json();
+    if (info.offset) $('moff').value = info.offset;
+    if (info.hasMeta) {
+      const text = await (await fetch('/meta', {cache:'no-store'})).text();
+      let len = 0;
+      if (info.hasAudio) { try { const r = await fetch('/audiohead', {cache:'no-store'}); len = cafFromBuf(await r.arrayBuffer(), +r.headers.get('X-File-Size')); } catch (e) {} }
+      load(text, len ? Math.round(len) : 0);
+      if (info.hasLevels) { try { lv = parseLevels(await (await fetch('/levels', {cache:'no-store'})).text()); if (!levelsUsable()) lv = null; } catch (e) { lv = null; } }
+      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run '1 - Make Atmos Files' on the movie again to make it.'; }
+    } else { $('msg').textContent = 'No Atmos data found for this movie. Run '1 - Make Atmos Files' on the movie first, then drag the movie and its new data folder onto '2 - Start viewer'.'; 
+    }
+  } catch (e) {}
+}).catch(() => {});
+function tick(now) {
+  if (mpvOn && mp && objs.length) {
+    const raw = mp.t + (mp.pause ? 0 : (now - mp.at)/1000) - mpvOffset(); T = cl(raw, 0, dur);
+    const o0 = parseL($('moff').value) || 0, hm = t => { t = Math.round(t); return Math.floor(t/3600) + ':' + String(Math.floor(t%3600/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); };
+    const oor = $('oor'), out = raw < -0.3 || raw > dur + 0.3;
+    oor.style.display = out ? '' : 'none';
+    if (out) oor.textContent = 'OUT OF RANGE: skip the movie to ' + hm(o0) + ' - ' + hm(o0 + dur);
+    draw();
+  } else if ($('oor')) $('oor').style.display = 'none';
+  requestAnimationFrame(tick);
+}
+const tog = (id, f) => $(id).onclick = () => { const v = f(); $(id).setAttribute('aria-pressed', v); draw(); };
+tog('trails', () => showTrails = !showTrails); tog('labels', () => showLabels = !showLabels);
+const setPos = left => { document.body.classList.toggle('left', left); $('pos').textContent = left ? 'Page to center' : 'Page to left'; try { localStorage.setItem('pageLeft', left ? '1' : '0'); } catch (e) {} setTimeout(() => { if (objs.length) { buildLanes(); draw(); } }, 0); };
+$('pos').onclick = () => setPos(!document.body.classList.contains('left'));
+try { if (localStorage.getItem('pageLeft') === '1') { document.body.classList.add('left'); $('pos').textContent = 'Page to center'; } } catch (e) {}
+$('theme').onclick = () => { const r = document.documentElement, d = (r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'; r.dataset.theme = d ? 'light' : 'dark'; };
+addEventListener('resize', () => { if (objs.length) { buildLanes(); draw(); } });
+requestAnimationFrame(tick);
+window._v = {load, at, get objs() { return objs; }, setT: t => { T = t; draw(); }};
+if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with '2 - Start viewer': drag your movie and its data folder onto it.';
+}
+</script></body></html>
