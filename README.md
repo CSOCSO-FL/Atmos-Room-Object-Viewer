@@ -8,7 +8,9 @@ Use it only with movies you own. Not made by, or connected to, Dolby. Dolby and 
 
 ## What you need
 
-Three free programs. Download them yourself and put the three `.exe` files in the `tools` folder:
+Three free programs. Download each one yourself. Every download comes with many files inside it.
+
+**Copy ONLY the `.exe` file into the `tools` folder. Nothing else.** Do not copy any other files or folders from the downloads.
 
 | Program | What it does | Where |
 |---|---|---|
@@ -16,7 +18,13 @@ Three free programs. Download them yourself and put the three `.exe` files in th
 | ffmpeg | audio tools | https://ffmpeg.org/download.html (Windows builds) |
 | truehdd | Atmos decoder | https://github.com/truehdd/truehdd (see its Releases page) |
 
-The `tools` folder must contain `ffmpeg.exe`, `mpv.exe` and `truehdd.exe`.
+Which file to copy from each download:
+
+- **mpv:** copy only `mpv.exe`.
+- **ffmpeg:** open the folder called `bin` inside the download and copy only `ffmpeg.exe`. Leave `ffplay.exe` and `ffprobe.exe` behind.
+- **truehdd:** copy only `truehdd.exe`.
+
+When you are done, the `tools` folder contains exactly these three programs next to the helper file that was already there: `ffmpeg.exe`, `mpv.exe`, `truehdd.exe`.
 
 ## Step 1 - make the Atmos data (once per movie)
 
