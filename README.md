@@ -1,5 +1,9 @@
 # Atmos Room Object Viewer
 
+## [>>> DOWNLOAD (one click, zip file) <<<](https://github.com/CSOCSO-FL/Atmos-Room-Object-Viewer/archive/refs/heads/main.zip)
+
+Click the big link above. Your browser downloads a zip file. Open the zip, copy the folder inside it somewhere on your PC (for example your Desktop), and follow the steps below. You do not need a GitHub account.
+
 Watch the audio objects of a Dolby Atmos (TrueHD) movie move around a 3D room, in time with the movie playing in mpv. Shows live speaker loudness bars for 5.1.2, 7.1.4 and 7.1.6 layouts.
 
 Use it only with movies you own. Not made by, or connected to, Dolby. Dolby and Atmos are trademarks of Dolby Laboratories.
