@@ -45,36 +45,41 @@ mpv opens (paused, 800 pixels wide, and always on top of other windows) and the 
 
 ## Hearing the movie on your receiver (Atmos Object Player, optional)
 
-This plays the movie's audio to your receiver as real Atmos objects and speaker channels, in step with mpv, and lets you choose what you hear. It is experimental and the result depends on your receiver. Not made by, or connected to, Dolby. Use only files from films you own.
+The Atmos Object Player plays the movie's sound from your PC to your receiver, in step with mpv. mpv is muted, so the player is the only sound. It lets you hear the **height (ceiling) sound alone**, or mix in as much of the rest as you like. It is experimental and the result depends on your receiver. Not made by, or connected to, Dolby. Use only files from films you own.
 
-You need `audio.wav` from step 1 (answer `y` to the audio question).
+**Set up (once):**
 
-The program **`AtmosObjectPlayer.exe` comes ready-made in the `tools` folder of the release zip**, so there is nothing to build. The first time it runs, Windows may say "Windows protected your PC", because the program is not code-signed. Choose **More info**, then **Run anyway**.
+1. In step 1, answer `y` to the question about saving the audio. This makes `audio.wav` in the movie's Atmos data folder.
+2. In Windows Sound settings, pick your HDMI device and set Spatial sound to **Dolby Atmos for home theater**.
+3. `AtmosObjectPlayer.exe` is already in the `tools` folder of the release zip. The first time it runs, Windows may say "Windows protected your PC" because the program is not code-signed. Choose **More info**, then **Run anyway**.
 
-Then, once, in Windows Sound settings, pick your HDMI device and set Spatial sound to **Dolby Atmos for home theater**.
+**To use it:**
 
-**Build it yourself instead (optional).** If you only have the source, or prefer to build it:
+1. Drag the movie and its Atmos data folder onto **2 - Start viewer** as always. The player's messages show in the same black window.
+2. Press the space bar in mpv to start the movie.
+3. On the viewer page, move the slider **Heights volume always 100%, Rest of the audio**. You can move it at any time, even while the movie plays.
+
+| Slider | What you hear |
+|---|---|
+| 0% | heights only: just the sound from the ceiling speakers |
+| 20% | heights in full, with a quiet bed of the rest underneath |
+| 100% | all audio, the whole mix (it starts here) |
+
+A sound near the ceiling counts as height, a sound at ear level counts as "the rest", and a sound half way up is split between the two. The LFE bass channel counts as "the rest".
+
+**Good to know:**
+
+- Pause, skip and rewind in mpv are followed. Closing mpv closes the player.
+- Sound and picture not together? Open `tools\Start-Viewer.ps1` in Notepad and change `$playerDelayMs = 0` (milliseconds).
+- When the player starts, the black window lists every channel with its loudness. You can ignore that list. It only helps if something sounds wrong.
+- Something wrong? The player writes `%AppData%\Atmos Object Player\log.txt`.
+- Windows allows a limited number of objects at once (the player prints how many). If the movie has more, the busiest play and the rest stay silent.
+
+**Build it yourself instead (optional).** Only if you have just the source, or prefer to build it:
 
 1. In Visual Studio make a new Console App (C++), set it to **x64** and **Release**.
 2. Put the two files from the `app` folder (`AtmosObjectPlayer.cpp` and `objects_core.h`) into the project folder and use `AtmosObjectPlayer.cpp` as the only source file. Project > Properties > C/C++ > Code Generation > Runtime Library = **/MT**, and C/C++ > Language > C++ Language Standard = **C++17**.
 3. Build (Release, x64). Copy **only** `AtmosObjectPlayer.exe` into the `tools` folder, next to `mpv.exe`.
-
-Then use **2 - Start viewer** as always. The player's messages show in the same black window. mpv is muted while the player plays. On the viewer page a new control appears:
-
-The viewer page has a slider, **Rest of the audio** (0 to 100%). The sound that is up high, the part meant for your ceiling speakers, always plays in full. The slider sets how loud everything else plays: the ear-level sound and the LFE.
-
-| Slider | What you hear |
-|---|---|
-| 0% | heights only: just the ceiling speakers' sound |
-| 20% | heights in full with a quiet bed of the rest underneath |
-| 100% | all audio, the whole mix (this is where it starts) |
-
-A sound near the ceiling counts as height, a sound at ear level counts as the rest, and a sound half way up is split between the two. You can move the slider at any time, even while the movie plays. mpv stays muted: the player is the only sound. At start the black window prints a "Channel check": for every channel its loudness, how much of it is bass and how much of the time its object is up high. A real LFE channel is nearly all bass. The viewer page has a collapsed explanation under the slider.
-
-- Pause, skip and rewind in mpv are followed. Closing mpv closes the player.
-- Sound and picture not together? Open `tools\Start-Viewer.ps1` in Notepad and change `$playerDelayMs = 0` (milliseconds).
-- Something wrong? The player writes `%AppData%\Atmos Object Player\log.txt`.
-- Windows allows a limited number of objects at once (the player prints how many). If the movie has more, the busiest play and the rest stay silent. Heights use the same two-layer trick as the Room Panner.
 
 ## Watching the movie next to the viewer
 
@@ -85,7 +90,6 @@ A sound near the ceiling counts as height, a sound at ear level counts as the re
 
 - **Movie** - the name of the movie.
 - **Atmos data covers** - the part of the movie you made data for, for example `0:45:00 - 0:50:01`.
-- **Objects moving now** - how many of the movie's audio objects are active at this moment.
 - **mpv** - "Following mpv (paused / playing)". If mpv is outside the part you made data for, a red OUT OF RANGE box tells you where to skip the movie to.
 - **Time code** - time left in the data, then the range. `-2:00 @ 0:45:00 - 0:48:00` means 2 minutes of data are left and the data covers 0:45:00 to 0:48:00 of the movie.
 
