@@ -79,12 +79,6 @@ Good to know:
   - Windows allows a limited number of objects at once (the player prints how many). If the movie has more, the busiest
     play and the rest stay silent.
 
-Build it yourself instead (optional). Only if you have just the source, or prefer to build it:
-  1. In Visual Studio make a new Console App (C++), set it to x64 and Release.
-  2. Put the two files from the app folder (AtmosObjectPlayer.cpp and objects_core.h) into the project folder and use
-     AtmosObjectPlayer.cpp as the only source file. Project > Properties > C/C++ > Code Generation > Runtime Library = /MT,
-     and C/C++ > Language > C++ Language Standard = C++17.
-  3. Build (Release, x64). Copy ONLY AtmosObjectPlayer.exe into the tools folder, next to mpv.exe.
 
 WATCHING THE MOVIE NEXT TO THE VIEWER
 -------------------------------------

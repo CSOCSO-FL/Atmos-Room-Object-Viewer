@@ -72,12 +72,6 @@ Ear-level sound and the LFE bass channel count as "the rest". A sound half way u
 - Something wrong? The player writes `%AppData%\Atmos Object Player\log.txt`.
 - Windows allows a limited number of objects at once (the player prints how many). If the movie has more, the busiest play and the rest stay silent.
 
-**Build it yourself instead (optional).** Only if you have just the source, or prefer to build it:
-
-1. In Visual Studio make a new Console App (C++), set it to **x64** and **Release**.
-2. Put the two files from the `app` folder (`AtmosObjectPlayer.cpp` and `objects_core.h`) into the project folder and use `AtmosObjectPlayer.cpp` as the only source file. Project > Properties > C/C++ > Code Generation > Runtime Library = **/MT**, and C/C++ > Language > C++ Language Standard = **C++17**.
-3. Build (Release, x64). Copy **only** `AtmosObjectPlayer.exe` into the `tools` folder, next to `mpv.exe`.
-
 ## Watching the movie next to the viewer
 
 1. Press **Page to left** (top of the page, next to Light/Dark). Everything moves to the left side and leaves room on the right. The page remembers your choice. Press **Page to center** to go back.
