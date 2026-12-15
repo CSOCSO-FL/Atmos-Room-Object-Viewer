@@ -9,6 +9,9 @@ $pipeName = 'mpvatmos' + $PID   # a fresh name each time, so an old mpv can neve
 # Set to $true only to send the raw Atmos signal to a receiver; that needs the receiver's HDMI output
 # to be the Windows default sound device and to support it, otherwise mpv gets stuck.
 $passthrough = $false
+# Extra delay (milliseconds) for the Atmos Object Player, if the objects arrive before or after the picture on your receiver.
+# Positive = sound later, negative = sound earlier. Only used when AtmosObjectPlayer.exe is in this folder.
+$playerDelayMs = 0
 
 function Stop-Here([string]$msg) { Write-Host $msg; Read-Host 'Press Enter to close'; exit 1 }
 
@@ -35,7 +38,7 @@ $base = [System.IO.Path]::GetFileNameWithoutExtension($movie)
 $short = if ($base.Length -gt 50) { $base.Substring(0, 50) } else { $base }
 $cands = @(); if ($dataDir) { $cands += $dataDir }
 $cands += (Join-Path $mdir ($short + ' - Atmos data')); $cands += (Join-Path $mdir ($base + ' - Atmos data')); $cands += $mdir
-$meta = $null; $audio = $null; $levels = $null; $startFile = $null
+$meta = $null; $audio = $null; $levels = $null; $startFile = $null; $audioWav = $null; $audioTxt = $null
 foreach ($d in $cands) {
   # short names (inside the data folder) first, then the older long names
   foreach ($pre in @('', ($base + '.'))) {
@@ -44,6 +47,7 @@ foreach ($d in $cands) {
       $meta = $g
       $lg = Join-Path $d ($pre + 'levels.txt'); if (Test-Path -LiteralPath $lg) { $levels = $lg }
       $startFile = Join-Path $d ($pre + 'start.txt')
+      $aw = Join-Path $d ($pre + 'audio.wav'); if (Test-Path -LiteralPath $aw) { $audioWav = $aw; $audioTxt = Join-Path $d ($pre + 'audio.txt') }
       break
     }
   }
@@ -63,8 +67,12 @@ if ($meta) {
 }
 $infoJson = (@{ name = ($base + '.atmos.metadata'); audio = [System.IO.Path]::GetFileName($audio); hasMeta = [bool]$meta; hasAudio = [bool]$audio; hasLevels = [bool]$levels; offset = $offset } | ConvertTo-Json -Compress)
 
-$args2 = @("--input-ipc-server=\\.\pipe\$pipeName", '--pause', '--keep-open=yes', '--force-window=yes', '--hwdec=auto-safe', '--ao=wasapi', "--log-file=$here\mpv-log.txt")
+$args2 = @("--input-ipc-server=\\.\pipe\$pipeName", '--pause', '--keep-open=yes', '--force-window=yes', '--ontop', '--autofit=800', '--hwdec=auto-safe', '--ao=wasapi', "--log-file=$here\mpv-log.txt")
 if ($passthrough) { $args2 += @('--audio-spdif=ac3,eac3,dts,dts-hd,truehd', '--audio-exclusive=yes') }
+# the clip start in seconds (the Atmos Object Player needs it)
+$secs = 0.0
+if ($offset -match ':') { foreach ($p in ($offset -split ':')) { $secs = $secs * 60 + [double]::Parse($p, [Globalization.CultureInfo]::InvariantCulture) } }
+else { [void][double]::TryParse($offset, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$secs) }
 # if the Atmos data was made from a later point in the movie, start mpv at that point
 if ($offset -and $offset -notmatch '^[0:.]+$') { $args2 += "--start=$offset" }
 $args2 += $movie
@@ -79,6 +87,20 @@ while (-not $pipe.IsConnected) {
   $tries++
   if ($tries -gt 40) { Stop-Here 'Could not connect to mpv.' }
 }
+# if AtmosObjectPlayer.exe is in the tools folder and the audio files exist, start it: it plays the movie audio to your receiver
+$player = Join-Path $here 'AtmosObjectPlayer.exe'
+$hasPlayer = $false
+$modeFile = Join-Path $env:TEMP ('atmos-player-mode-' + $pipeName + '.txt')
+if ((Test-Path -LiteralPath $player) -and $audioWav -and (Test-Path -LiteralPath $audioTxt) -and $meta) {
+  [System.IO.File]::WriteAllText($modeFile, '100')
+  $pa = @($pipeName, $audioWav, $audioTxt, $meta, $secs.ToString([Globalization.CultureInfo]::InvariantCulture), [string]$playerDelayMs, $modeFile)
+  Start-Process -FilePath $player -ArgumentList ($pa | ForEach-Object { '"' + $_ + '"' }) -NoNewWindow | Out-Null
+  $hasPlayer = $true
+  Write-Host 'Atmos Object Player started (its messages show in this window). Choose what to hear with Playback on the viewer page.'
+} elseif (Test-Path -LiteralPath $player) {
+  Write-Host "AtmosObjectPlayer.exe is in the tools folder but this movie has no audio.wav. Run '1 - Make Atmos Files' and answer y to the audio question."
+}
+$infoJson = $infoJson -replace '\}$', (',"hasPlayer":' + $hasPlayer.ToString().ToLower() + '}')
 $reader = New-Object System.IO.StreamReader($pipe)
 $writer = New-Object System.IO.StreamWriter($pipe)
 $writer.AutoFlush = $true
@@ -128,6 +150,11 @@ try {
     } elseif ($path -eq '/meta' -and $meta) {
       $type = 'text/plain; charset=utf-8'
       $bytes = [System.IO.File]::ReadAllBytes($meta)
+    } elseif ($path -eq '/mode') {
+      # v = 0 to 100: how loud the rest of the audio plays (0 = heights only, 100 = all audio)
+      $v = $ctx.Request.QueryString['v']
+      if ($hasPlayer -and $v -match '^\d{1,3}$' -and [int]$v -le 100) { [System.IO.File]::WriteAllText($modeFile, $v) }
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes('{"ok":true}')
     } elseif ($path -eq '/levels' -and $levels) {
       $type = 'text/plain; charset=utf-8'
       $bytes = [System.IO.File]::ReadAllBytes($levels)

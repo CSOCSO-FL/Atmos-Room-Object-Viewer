@@ -44,23 +44,35 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 <div class="card info" id="info">
  <div><div class="il">Movie</div><div class="iv" id="src">-</div></div>
  <div><div class="il">Atmos data covers</div><div class="iv" id="rng">-</div></div>
- <div><div class="il">Objects moving now</div><div class="iv" id="act">-</div></div>
  <div><div class="il">mpv</div><div class="iv" id="mpvst">Not connected</div></div>
  <input type="text" id="len" style="display:none">
 </div>
 <p id="msg" style="margin:8px 0;font-size:14px;color:var(--mute)"></p>
+<details id="pbh" style="display:none;margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--mute)">
+<summary style="cursor:pointer;font-weight:600">What does "Rest of the audio" do?</summary>
+<div style="padding:8px 0 0 4px;max-width:900px">
+<p style="margin:0 0 6px">The Atmos Object Player plays the movie audio to your receiver. The sound that is up high, the part meant for your ceiling speakers, always plays in full. The slider sets how loud everything else plays: the ear-level sound and the LFE bass channel.</p>
+<ul style="margin:0 0 8px 18px;padding:0">
+<li><b>0%</b>: heights only. You hear just the ceiling speakers' sound.</li>
+<li><b>20%</b>: heights in full, with a quiet bed of the rest underneath.</li>
+<li><b>100%</b>: all audio, the whole mix.</li>
+</ul>
+<p style="margin:0">A sound near the ceiling counts as height, a sound at ear level counts as the rest, and a sound half way up is split between the two. You can move the slider at any time, even while the movie plays.</p>
+</div></details>
 <div class="bar">
  <span class="time" id="tm">0:00.0</span><span id="oor" style="display:none;font:700 14px Inter,sans-serif;color:#fff;background:#c0392b;border-radius:6px;padding:6px 10px"></span>
  <input type="range" id="seek" min="0" max="1000" value="0" disabled>
- <button id="trails" type="button" aria-pressed="true">Trails</button>
- <button id="labels" type="button" aria-pressed="true">Labels</button>
  <span id="mpvbar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><input type="hidden" id="moff" value="0:00">
   <label>Sync time shift (s) <input type="number" id="nudge" value="0" step="0.05" style="width:80px" title="Moves the objects a little earlier (+) or later (-) compared with the movie"></label></span>
- <label>Ball size <select id="bs"><option value="1">Normal</option><option value="0.75" selected>Medium</option><option value="0.5">Small</option></select></label>
+ <label id="pbw" style="display:none">Heights volume always 100%, Rest of the audio: <input type="range" id="pb" min="0" max="100" step="1" value="100" style="width:150px;vertical-align:middle" title="0% = heights only, 100% = all audio"> <span id="pbv" style="display:inline-block;min-width:3.2em">100%</span></label>
+ <span style="flex-basis:100%;height:0"></span>
+ <label>Trail <select id="trl"><option value="0.32" selected>Default</option><option value="0.64">Long</option><option value="0.21">Short</option><option value="0">Off</option></select></label>
+ <label>Ball size <select id="bs"><option value="1">Large</option><option value="0.75" selected>Medium</option><option value="0.5">Small</option></select></label>
  <label>Layout <select id="lay"></select></label>
  <button id="vw" type="button">Top + Side view</button>
  <button id="pos" type="button">Page to left</button>
  <button id="theme" type="button">Light/Dark</button>
+ <button id="labels" type="button" aria-pressed="false">Labels</button>
 </div>
 <div class="card" id="d3card" style="margin-bottom:12px"><h2>3D room</h2><svg id="d3" style="height:min(620px,70vh);touch-action:none;cursor:grab"></svg>
 <p class="hint" style="margin:8px 0 0;font-size:13px;opacity:.8"><b>Drag</b> to turn the room. <b>Hold Ctrl</b> and drag with the left mouse button to move the room around (it can only move a little). <b>Hold Ctrl</b> and turn the mouse wheel to zoom in and out. <b>Double-click</b> to put everything back.</p></div>
@@ -74,11 +86,11 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
  <div class="mrow"><div class="mt">7.1.4</div><svg id="m1"></svg></div>
  <div class="mrow"><div class="mt">7.1.6</div><svg id="m2"></svg></div></div>
  <p id="cnote" style="margin:6px 0 0;font-size:13px"></p></div>
-<div class="card" style="margin-top:12px"><h2>When each object is active (click to jump)</h2><svg id="lanes"></svg></div>
+<div class="card" style="margin-top:12px"><h2>When each object is active</h2><svg id="lanes"></svg></div>
 <div style="margin-top:12px">
  <div class="card"><h2>Objects</h2><table id="tbl"></table></div>
 </div>
-<p class="credit">Panning rules measured and modelled by azzy_mazzy (AudioScienceReview forum) from the Dolby Atmos Renderer 5.5.1. Viewer by CSOCSO, youtube.com/@CSOCSO. MIT License. Use only files from films you own. Not made by, or connected to, Dolby. Dolby and Atmos are trademarks of Dolby Laboratories.</p>
+<p class="credit">Panning rules measured and modelled by azzy_mazzy (AudioScienceReview forum) from the Dolby Atmos Renderer 5.5.1. Design and features by CSOCSO, youtube.com/@CSOCSO. MIT License. Use only files from films you own. Not made by, or connected to, Dolby. Dolby and Atmos are trademarks of Dolby Laboratories.</p>
 </main>
 
 <script>
@@ -89,7 +101,7 @@ const K = 155/160, YT = 80/155;
 const PAIRS = [
   {k:'F',l:'Lfh',r:'Rfh',y:1},{k:'T',l:'Ltf',r:'Rtf',y:YT},{k:'M',l:'Ltm',r:'Rtm',y:0},{k:'R',l:'Ltr',r:'Rtr',y:-YT},{k:'H',l:'Lrh',r:'Rrh',y:-1}];
 const PRESETS = [['5.1',5,''],['5.1.2',5,'M'],['5.1.4 heights',5,'FH'],['5.1.4 tops',5,'TR'],['5.1.6',5,'TMR'],
-  ['7.1',7,''],['7.1.2',7,'M'],['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR']];
+  ['7.1',7,''],['7.1.2',7,'M'],['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR'],['7.1.6 heights',7,'FMH']];
 const s2 = p => Math.sin(Math.PI*c01(p)/2)**2, c2 = p => Math.cos(Math.PI*c01(p)/2)**2;
 const q = (v,n) => Math.ceil(v*n-0.5)/n;
 /* the verified panning function of the Atmos Room Panner (no faux panner here) */
@@ -145,7 +157,7 @@ function parse(text) {
   }
   const list = [...by.values()].filter(o => o.hasPos).sort((a,b) => a.id-b.id);
   if (!list.length) throw new Error('No object positions found in this file (only beds).');
-  list.forEach(o => { o.n = o.snaps.length; o.firstActive = (o.snaps.find(s => s.a) || o.snaps[0]).t; });
+  list.forEach(o => { o.firstActive = (o.snaps.find(s => s.a) || o.snaps[0]).t; });
   return {list, rate, end:last/rate, allIds:[...new Set(evs.map(e => e.id))].sort((a,b) => a-b), bedIds:[...new Set(evs.map(e => e.id))].filter(id => !by.has(id) || !by.get(id).hasPos).sort((a,b) => a-b)};
 }
 /* state of an object at time t: position, active, with a short smoothing like the renderer's */
@@ -162,7 +174,7 @@ const COLORS = ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#0aa5a5','#c4
 const colorOf = o => COLORS[objs.indexOf(o) % COLORS.length];
 
 /* ---------- state ---------- */
-let ballK = 0.75, T = 0, playing = false, last = 0, sel = null, layIdx = 7, trims = false, loop = false, showTrails = true, showLabels = true, speed = 1;
+let ballK = 0.75, T = 0, playing = false, last = 0, sel = null, layIdx = 7, trims = false, loop = false, trailK = 4, trailStep = 0.08, showLabels = false, speed = 1;
 const topSvg = $('top'), sideSvg = $('side'), lanes = $('lanes');
 const fmt = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 PRESETS.forEach((p,i) => $('lay').insertAdjacentHTML('beforeend', `<option value="${i}">${p[0]}</option>`));
@@ -201,18 +213,26 @@ addEventListener('drop', e => e.preventDefault());
 
 /* ---------- drawing ---------- */
 function viewBox(s) { const W = s.clientWidth, H = s.clientHeight; s.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W,H]; }
+/* ceiling speaker names: front height, top front, top middle, top rear, rear height (left, right) */
+const UPN = {F:['FHL','FHR'], T:['TFL','TFR'], M:['TML','TMR'], R:['TRL','TRR'], H:['RHL','RHR']};
 const SPK_ALL = [['L',-1,1],['C',0,1],['R',1,1],['Ls',-1,0],['Rs',1,0],['Lrs',-1,-1],['Rrs',1,-1]];
 const spk = () => PRESETS[layIdx][1] === 7 ? SPK_ALL : SPK_ALL.filter(a => a[0] !== 'Lrs' && a[0] !== 'Rrs');
+/* a trail that fades out toward its tail: a few short line pieces, each a little fainter than the next */
+function trailSvg(pts, color, op, width, cap) {
+  let h = '';
+  for (let i = 1; i < pts.length; i++) h += `<line x1="${pts[i-1][0].toFixed(1)}" y1="${pts[i-1][1].toFixed(1)}" x2="${pts[i][0].toFixed(1)}" y2="${pts[i][1].toFixed(1)}" stroke="${color}" stroke-opacity="${(op * i / (pts.length - 1)).toFixed(2)}" stroke-width="${width}"${cap ? ' stroke-linecap="round"' : ''}/>`;
+  return h;
+}
 function drawTop() {
   const [W,H] = viewBox(topSvg); if (!W) return;
   const py = 34, bh = H-2*py, bw = Math.min(bh*0.82, W-100), ox = (W-bw)/2, X = x => ox + (x+1)/2*bw, Y = y => py + (1-y)/2*bh;
   let h = `<rect x="${X(-1)}" y="${Y(1)}" width="${X(1)-X(-1)}" height="${Y(-1)-Y(1)}" fill="var(--zone)" stroke="var(--line)" stroke-width="2"/>`;
   spk().forEach(([n,x,y]) => h += `<circle cx="${X(x)}" cy="${Y(y)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/><text x="${X(x)}" y="${Y(y)+(y>0?-12:y<0?20:-12)}" text-anchor="middle">${n}</text>`);
   const act = actPairs();
-  act.forEach(p => [-YT,YT].forEach(sx => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`));
+  act.forEach(p => [-YT,YT].forEach((sx, i) => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/><text x="${X(sx)}" y="${Y(p.y)-11}" text-anchor="middle">${UPN[p.k][i]}</text>`));
   objs.forEach(o => {
     const c = colorOf(o);
-    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const s = at(o, T-k*0.08); if (s.a) pts.push(`${X(s.p[0]).toFixed(1)},${Y(s.p[1]).toFixed(1)}`); } if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="3"/>`; }
+    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const s = at(o, T-k*trailStep); if (s.a) pts.push([X(s.p[0]), Y(s.p[1])]); } h += trailSvg(pts, c, .45, 3, false); }
     const s = at(o, T); if (!s.a) return;
     const r = (5 + 6*s.p[2])*ballK;
     h += `<circle cx="${X(s.p[0])}" cy="${Y(s.p[1])}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
@@ -226,11 +246,11 @@ function drawSide() {
   const bw = W-100, bh = Math.min(bw/2.4, H-80), ox = 50, oy = (H-bh)/2, Yx = y => ox + (1-y)/2*bw, Zy = z => oy + bh - z*bh;
   let h = `<rect x="${Yx(1)}" y="${Zy(1)}" width="${Yx(-1)-Yx(1)}" height="${Zy(0)-Zy(1)}" fill="var(--zone)" stroke="var(--line)" stroke-width="2"/>`;
   (PRESETS[layIdx][1] === 7 ? [1,0,-1] : [1,0]).forEach(y => h += `<circle cx="${Yx(y)}" cy="${Zy(0)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/>`);
-  actPairs().forEach(p => h += `<circle cx="${Yx(p.y)}" cy="${Zy(1)}" r="6" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`);
+  actPairs().forEach(p => h += `<circle cx="${Yx(p.y)}" cy="${Zy(1)}" r="6" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/><text x="${Yx(p.y)}" y="${Zy(1)-11}" text-anchor="middle">${UPN[p.k][0]}/${UPN[p.k][1].slice(-1)}</text>`);
   h += `<text x="${Yx(1)}" y="${oy+bh+26}" text-anchor="middle">front</text><text x="${Yx(-1)}" y="${oy+bh+26}" text-anchor="middle">back</text><text x="${ox-10}" y="${Zy(1)+4}" text-anchor="end">ceiling</text><text x="${ox-10}" y="${Zy(0)+4}" text-anchor="end">ear</text>`;
   objs.forEach(o => {
     const c = colorOf(o);
-    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const s = at(o, T-k*0.08); if (s.a) pts.push(`${Yx(s.p[1]).toFixed(1)},${Zy(s.p[2]).toFixed(1)}`); } if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="3"/>`; }
+    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const s = at(o, T-k*trailStep); if (s.a) pts.push([Yx(s.p[1]), Zy(s.p[2])]); } h += trailSvg(pts, c, .45, 3, false); }
     const s = at(o, T); if (!s.a) return;
     h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${8*ballK}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
     if (o === sel) h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${13*ballK}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
@@ -265,12 +285,12 @@ function draw3D() {
   [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => h += ln(c[a], c[b], 'stroke="var(--line)" stroke-width="1.5"'));
   const sp = P(0,1,0.82); h += `<text x="${sp.x}" y="${sp.y-6}" text-anchor="middle">screen</text>`;
   spk().forEach(([n,x,y]) => { const p = P(x,y,0), r = Math.max(3, 0.035*p.k); h += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/><text x="${p.x}" y="${p.y+r+12}" text-anchor="middle">${n}</text>`; });
-  actPairs().forEach(pr => [-YT,YT].forEach(sx => { const p = P(sx,pr.y,1), r = Math.max(3, 0.03*p.k); h += `<rect x="${p.x-r}" y="${p.y-r}" width="${2*r}" height="${2*r}" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`; }));
+  actPairs().forEach(pr => [-YT,YT].forEach((sx, i) => { const p = P(sx,pr.y,1), r = Math.max(3, 0.03*p.k); h += `<rect x="${p.x-r}" y="${p.y-r}" width="${2*r}" height="${2*r}" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/><text x="${p.x}" y="${p.y-r-5}" text-anchor="middle">${UPN[pr.k][i]}</text>`; }));
   const items = [];
   objs.forEach(o => {
     const s = at(o, T); if (!s.a) return;
     const col = colorOf(o);
-    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const t = at(o, T-k*0.08); if (t.a) pts.push(P(t.p[0], t.p[1], t.p[2])); } if (pts.length > 1) h += `<polyline points="${pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`; }
+    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const t = at(o, T-k*trailStep); if (t.a) { const q = P(t.p[0], t.p[1], t.p[2]); pts.push([q.x, q.y]); } } h += trailSvg(pts, col, .6, 3, true); }
     const b = P(s.p[0], s.p[1], s.p[2]), fl = P(s.p[0], s.p[1], 0);
     h += ln(b, fl, `stroke="${col}" stroke-opacity=".5" stroke-dasharray="3 4"`) + `<ellipse cx="${fl.x}" cy="${fl.y}" rx="${0.05*fl.k}" ry="${0.02*fl.k}" fill="${col}" fill-opacity=".45"/>`;
     items.push({o, b, col});
@@ -297,7 +317,7 @@ d3.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); 
 d3.addEventListener('dblclick', () => { cam = camDef(); draw(); });
 $('vw').onclick = () => { show3d = !show3d; $('d3card').style.display = show3d ? '' : 'none'; $('flat').style.display = show3d ? 'none' : ''; $('vw').textContent = show3d ? 'Top + Side view' : '3D view'; draw(); };
 function actPairs(li = layIdx) {
-  const code = PRESETS[li][2], keys = code === 'FH' ? ['F','H'] : code === 'TR' ? ['T','R'] : code === 'TMR' ? ['T','M','R'] : code === 'M' ? ['M'] : [];
+  const code = PRESETS[li][2], keys = code === 'FH' ? ['F','H'] : code === 'TR' ? ['T','R'] : code === 'TMR' ? ['T','M','R'] : code === 'FMH' ? ['F','M','H'] : code === 'M' ? ['M'] : [];
   return PAIRS.filter(p => keys.includes(p.k));
 }
 function stFor(p, li = layIdx) { const pairs = {}; actPairs(li).forEach(a => pairs[a.k] = true); return {x:p[0], y:p[1], z:p[2], floor:PRESETS[li][1], pairs, trims}; }
@@ -374,7 +394,7 @@ function drawShares() {
   $('shares').innerHTML = note + floorN.map(n => row(n,false)).join('') + upN.map(n => row(n,true)).join('');
 }
 function buildTable() {
-  $('tbl').innerHTML = '<tr><th>ID</th><th>On</th><th>x</th><th>y</th><th>z</th><th>moves</th></tr>' + objs.map(o => `<tr data-id="${o.id}"><td><span class="dot" style="background:${colorOf(o)}"></span>${o.id}</td><td></td><td></td><td></td><td></td><td>${o.n}</td></tr>`).join('');
+  $('tbl').innerHTML = '<tr><th>ID</th><th>On</th><th>x</th><th>y</th><th>z</th></tr>' + objs.map(o => `<tr data-id="${o.id}"><td><span class="dot" style="background:${colorOf(o)}"></span>${o.id}</td><td></td><td></td><td></td><td></td></tr>`).join('');
   
 }
 function updateTable() {
@@ -394,11 +414,10 @@ function buildLanes() {
   h += `<line id="cursor" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`;
   lanes.innerHTML = h;
 }
-lanes.addEventListener('pointerdown', e => { const r = lanes.getBoundingClientRect(), W = lanes._W || r.width, x = (e.clientX-r.left)/r.width*W; T = cl((x-LW)/(W-LW-10), 0, 1)*dur; draw(); });
 function draw() {
   if (!objs.length) return;
   const o0 = parseL($('moff').value) || 0, hms = t => { t = Math.round(t); return Math.floor(t/3600) + ':' + String(Math.floor(t%3600/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); }, rem = Math.ceil(Math.max(0, dur - T - 0.001));
-  $('rng').textContent = hms(o0) + ' - ' + hms(o0 + dur) + '  (' + fmtL(dur) + ')'; const na = objs.filter(o => at(o, T).a).length; $('act').textContent = na + ' of ' + objs.length;
+  $('rng').textContent = hms(o0) + ' - ' + hms(o0 + dur) + '  (' + fmtL(dur) + ')';
   $('tm').textContent = '-' + Math.floor(rem/60) + ':' + String(rem%60).padStart(2,'0') + '  @ ' + hms(o0) + ' - ' + hms(o0 + dur); $('seek').value = Math.round(T/dur*1000);
   const c = $('cursor'), W = lanes._W || 900; if (c) { const x = LW + T/dur*(W-LW-10); c.setAttribute('x1', x); c.setAttribute('x2', x); }
   if (show3d) draw3D(); else { drawTop(); drawSide(); } drawShares(); drawContrib(); updateTable();
@@ -427,8 +446,14 @@ if (location.protocol.startsWith('http')) fetch('/time', {cache:'no-store'}).the
       if (info.hasAudio) { try { const r = await fetch('/audiohead', {cache:'no-store'}); len = cafFromBuf(await r.arrayBuffer(), +r.headers.get('X-File-Size')); } catch (e) {} }
       load(text, len ? Math.round(len) : 0);
       if (info.hasLevels) { try { lv = parseLevels(await (await fetch('/levels', {cache:'no-store'})).text()); if (!levelsUsable()) lv = null; } catch (e) { lv = null; } }
-      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run '1 - Make Atmos Files' on the movie again to make it.'; }
-    } else { $('msg').textContent = 'No Atmos data found for this movie. Run '1 - Make Atmos Files' on the movie first, then drag the movie and its new data folder onto '2 - Start viewer'.'; 
+      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run "1 - Make Atmos Files" on the movie again to make it.'; }
+      if (info.hasPlayer && objs.length) {
+        $('pbw').style.display = '';
+        const pb = $('pb'); let pbWait = 0;
+        pb.oninput = () => { $('pbv').textContent = pb.value + '%'; clearTimeout(pbWait); pbWait = setTimeout(() => { fetch('/mode?v=' + pb.value, {cache:'no-store'}).catch(() => {}); }, 60); };
+        $('pbh').style.display = '';
+      }
+    } else { $('msg').textContent = 'No Atmos data found for this movie. Run "1 - Make Atmos Files" on the movie first, then drag the movie and its new data folder onto "2 - Start viewer".'; 
     }
   } catch (e) {}
 }).catch(() => {});
@@ -444,7 +469,8 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 const tog = (id, f) => $(id).onclick = () => { const v = f(); $(id).setAttribute('aria-pressed', v); draw(); };
-tog('trails', () => showTrails = !showTrails); tog('labels', () => showLabels = !showLabels);
+$('trl').onchange = () => { const d = +$('trl').value; trailK = d ? Math.max(4, Math.round(d / 0.08)) : 0; trailStep = d / (trailK || 1); draw(); };
+tog('labels', () => showLabels = !showLabels);
 const setPos = left => { document.body.classList.toggle('left', left); $('pos').textContent = left ? 'Page to center' : 'Page to left'; try { localStorage.setItem('pageLeft', left ? '1' : '0'); } catch (e) {} setTimeout(() => { if (objs.length) { buildLanes(); draw(); } }, 0); };
 $('pos').onclick = () => setPos(!document.body.classList.contains('left'));
 try { if (localStorage.getItem('pageLeft') === '1') { document.body.classList.add('left'); $('pos').textContent = 'Page to center'; } } catch (e) {}
@@ -452,6 +478,6 @@ $('theme').onclick = () => { const r = document.documentElement, d = (r.dataset.
 addEventListener('resize', () => { if (objs.length) { buildLanes(); draw(); } });
 requestAnimationFrame(tick);
 window._v = {load, at, get objs() { return objs; }, setT: t => { T = t; draw(); }};
-if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with '2 - Start viewer': drag your movie and its data folder onto it.';
+if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with "2 - Start viewer": drag your movie and its data folder onto it.';
 }
 </script></body></html>
