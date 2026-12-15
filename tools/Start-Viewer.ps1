@@ -35,7 +35,7 @@ $base = [System.IO.Path]::GetFileNameWithoutExtension($movie)
 $short = if ($base.Length -gt 50) { $base.Substring(0, 50) } else { $base }
 $cands = @(); if ($dataDir) { $cands += $dataDir }
 $cands += (Join-Path $mdir ($short + ' - Atmos data')); $cands += (Join-Path $mdir ($base + ' - Atmos data')); $cands += $mdir
-$meta = $null; $audio = $null; $levels = $null; $startFile = $null
+$meta = $null; $audio = $null; $levels = $null; $startFile = $null; $objWav = $null
 foreach ($d in $cands) {
   # short names (inside the data folder) first, then the older long names
   foreach ($pre in @('', ($base + '.'))) {
@@ -44,6 +44,7 @@ foreach ($d in $cands) {
       $meta = $g
       $lg = Join-Path $d ($pre + 'levels.txt'); if (Test-Path -LiteralPath $lg) { $levels = $lg }
       $startFile = Join-Path $d ($pre + 'start.txt')
+      $ow = Join-Path $d ($pre + 'objects.wav'); if (Test-Path -LiteralPath $ow) { $objWav = $ow }
       break
     }
   }
@@ -63,8 +64,18 @@ if ($meta) {
 }
 $infoJson = (@{ name = ($base + '.atmos.metadata'); audio = [System.IO.Path]::GetFileName($audio); hasMeta = [bool]$meta; hasAudio = [bool]$audio; hasLevels = [bool]$levels; offset = $offset } | ConvertTo-Json -Compress)
 
-$args2 = @("--input-ipc-server=\\.\pipe\$pipeName", '--pause', '--keep-open=yes', '--force-window=yes', '--hwdec=auto-safe', '--ao=wasapi', "--log-file=$here\mpv-log.txt")
+$args2 = @("--input-ipc-server=\\.\pipe\$pipeName", '--pause', '--keep-open=yes', '--force-window=yes', '--ontop', '--autofit=800', '--hwdec=auto-safe', '--ao=wasapi', "--log-file=$here\mpv-log.txt")
 if ($passthrough) { $args2 += @('--audio-spdif=ac3,eac3,dts,dts-hd,truehd', '--audio-exclusive=yes') }
+# if the objects WAV file was made too, load it into mpv as an extra audio track (choose it in mpv: Audio > Track)
+if ($objWav) {
+  $secs = 0.0
+  if ($offset -match ':') { foreach ($p in ($offset -split ':')) { $secs = $secs * 60 + [double]::Parse($p, [Globalization.CultureInfo]::InvariantCulture) } }
+  else { [void][double]::TryParse($offset, [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$secs) }
+  $args2 += "--audio-file=$objWav"
+  $args2 += "--script=$here\objects-wav-delay.lua"
+  $args2 += ('--script-opts=atmos-delay=' + $secs.ToString([Globalization.CultureInfo]::InvariantCulture))
+  Write-Host 'The objects WAV file was added to mpv as an extra audio track (Audio > Track).'
+}
 # if the Atmos data was made from a later point in the movie, start mpv at that point
 if ($offset -and $offset -notmatch '^[0:.]+$') { $args2 += "--start=$offset" }
 $args2 += $movie
