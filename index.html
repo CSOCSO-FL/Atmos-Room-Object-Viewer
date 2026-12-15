@@ -52,7 +52,7 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 <div class="bar">
  <span class="time" id="tm">0:00.0</span><span id="oor" style="display:none;font:700 14px Inter,sans-serif;color:#fff;background:#c0392b;border-radius:6px;padding:6px 10px"></span>
  <input type="range" id="seek" min="0" max="1000" value="0" disabled>
- <button id="trails" type="button" aria-pressed="true">Trails</button>
+ <label>Trail <select id="trl"><option value="0.32" selected>Default</option><option value="0.64">Long</option><option value="0.21">Short</option><option value="0">Off</option></select></label>
  <button id="labels" type="button" aria-pressed="true">Labels</button>
  <span id="mpvbar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><input type="hidden" id="moff" value="0:00">
   <label>Sync time shift (s) <input type="number" id="nudge" value="0" step="0.05" style="width:80px" title="Moves the objects a little earlier (+) or later (-) compared with the movie"></label></span>
@@ -162,7 +162,7 @@ const COLORS = ['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#0aa5a5','#c4
 const colorOf = o => COLORS[objs.indexOf(o) % COLORS.length];
 
 /* ---------- state ---------- */
-let ballK = 0.75, T = 0, playing = false, last = 0, sel = null, layIdx = 7, trims = false, loop = false, showTrails = true, showLabels = true, speed = 1;
+let ballK = 0.75, T = 0, playing = false, last = 0, sel = null, layIdx = 7, trims = false, loop = false, trailK = 4, trailStep = 0.08, showLabels = true, speed = 1;
 const topSvg = $('top'), sideSvg = $('side'), lanes = $('lanes');
 const fmt = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 PRESETS.forEach((p,i) => $('lay').insertAdjacentHTML('beforeend', `<option value="${i}">${p[0]}</option>`));
@@ -203,6 +203,12 @@ addEventListener('drop', e => e.preventDefault());
 function viewBox(s) { const W = s.clientWidth, H = s.clientHeight; s.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W,H]; }
 const SPK_ALL = [['L',-1,1],['C',0,1],['R',1,1],['Ls',-1,0],['Rs',1,0],['Lrs',-1,-1],['Rrs',1,-1]];
 const spk = () => PRESETS[layIdx][1] === 7 ? SPK_ALL : SPK_ALL.filter(a => a[0] !== 'Lrs' && a[0] !== 'Rrs');
+/* a trail that fades out toward its tail: a few short line pieces, each a little fainter than the next */
+function trailSvg(pts, color, op, width, cap) {
+  let h = '';
+  for (let i = 1; i < pts.length; i++) h += `<line x1="${pts[i-1][0].toFixed(1)}" y1="${pts[i-1][1].toFixed(1)}" x2="${pts[i][0].toFixed(1)}" y2="${pts[i][1].toFixed(1)}" stroke="${color}" stroke-opacity="${(op * i / (pts.length - 1)).toFixed(2)}" stroke-width="${width}"${cap ? ' stroke-linecap="round"' : ''}/>`;
+  return h;
+}
 function drawTop() {
   const [W,H] = viewBox(topSvg); if (!W) return;
   const py = 34, bh = H-2*py, bw = Math.min(bh*0.82, W-100), ox = (W-bw)/2, X = x => ox + (x+1)/2*bw, Y = y => py + (1-y)/2*bh;
@@ -212,7 +218,7 @@ function drawTop() {
   act.forEach(p => [-YT,YT].forEach(sx => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/>`));
   objs.forEach(o => {
     const c = colorOf(o);
-    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const s = at(o, T-k*0.08); if (s.a) pts.push(`${X(s.p[0]).toFixed(1)},${Y(s.p[1]).toFixed(1)}`); } if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="3"/>`; }
+    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const s = at(o, T-k*trailStep); if (s.a) pts.push([X(s.p[0]), Y(s.p[1])]); } h += trailSvg(pts, c, .45, 3, false); }
     const s = at(o, T); if (!s.a) return;
     const r = (5 + 6*s.p[2])*ballK;
     h += `<circle cx="${X(s.p[0])}" cy="${Y(s.p[1])}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
@@ -230,7 +236,7 @@ function drawSide() {
   h += `<text x="${Yx(1)}" y="${oy+bh+26}" text-anchor="middle">front</text><text x="${Yx(-1)}" y="${oy+bh+26}" text-anchor="middle">back</text><text x="${ox-10}" y="${Zy(1)+4}" text-anchor="end">ceiling</text><text x="${ox-10}" y="${Zy(0)+4}" text-anchor="end">ear</text>`;
   objs.forEach(o => {
     const c = colorOf(o);
-    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const s = at(o, T-k*0.08); if (s.a) pts.push(`${Yx(s.p[1]).toFixed(1)},${Zy(s.p[2]).toFixed(1)}`); } if (pts.length > 1) h += `<polyline points="${pts.join(' ')}" fill="none" stroke="${c}" stroke-opacity=".45" stroke-width="3"/>`; }
+    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const s = at(o, T-k*trailStep); if (s.a) pts.push([Yx(s.p[1]), Zy(s.p[2])]); } h += trailSvg(pts, c, .45, 3, false); }
     const s = at(o, T); if (!s.a) return;
     h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${8*ballK}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
     if (o === sel) h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${13*ballK}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
@@ -270,7 +276,7 @@ function draw3D() {
   objs.forEach(o => {
     const s = at(o, T); if (!s.a) return;
     const col = colorOf(o);
-    if (showTrails) { const pts = []; for (let k = 12; k >= 0; k--) { const t = at(o, T-k*0.08); if (t.a) pts.push(P(t.p[0], t.p[1], t.p[2])); } if (pts.length > 1) h += `<polyline points="${pts.map(p => p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>`; }
+    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const t = at(o, T-k*trailStep); if (t.a) { const q = P(t.p[0], t.p[1], t.p[2]); pts.push([q.x, q.y]); } } h += trailSvg(pts, col, .6, 3, true); }
     const b = P(s.p[0], s.p[1], s.p[2]), fl = P(s.p[0], s.p[1], 0);
     h += ln(b, fl, `stroke="${col}" stroke-opacity=".5" stroke-dasharray="3 4"`) + `<ellipse cx="${fl.x}" cy="${fl.y}" rx="${0.05*fl.k}" ry="${0.02*fl.k}" fill="${col}" fill-opacity=".45"/>`;
     items.push({o, b, col});
@@ -427,8 +433,8 @@ if (location.protocol.startsWith('http')) fetch('/time', {cache:'no-store'}).the
       if (info.hasAudio) { try { const r = await fetch('/audiohead', {cache:'no-store'}); len = cafFromBuf(await r.arrayBuffer(), +r.headers.get('X-File-Size')); } catch (e) {} }
       load(text, len ? Math.round(len) : 0);
       if (info.hasLevels) { try { lv = parseLevels(await (await fetch('/levels', {cache:'no-store'})).text()); if (!levelsUsable()) lv = null; } catch (e) { lv = null; } }
-      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run '1 - Make Atmos Files' on the movie again to make it.'; }
-    } else { $('msg').textContent = 'No Atmos data found for this movie. Run '1 - Make Atmos Files' on the movie first, then drag the movie and its new data folder onto '2 - Start viewer'.'; 
+      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run "1 - Make Atmos Files" on the movie again to make it.'; }
+    } else { $('msg').textContent = 'No Atmos data found for this movie. Run "1 - Make Atmos Files" on the movie first, then drag the movie and its new data folder onto "2 - Start viewer".'; 
     }
   } catch (e) {}
 }).catch(() => {});
@@ -444,7 +450,8 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 const tog = (id, f) => $(id).onclick = () => { const v = f(); $(id).setAttribute('aria-pressed', v); draw(); };
-tog('trails', () => showTrails = !showTrails); tog('labels', () => showLabels = !showLabels);
+$('trl').onchange = () => { const d = +$('trl').value; trailK = d ? Math.max(4, Math.round(d / 0.08)) : 0; trailStep = d / (trailK || 1); draw(); };
+tog('labels', () => showLabels = !showLabels);
 const setPos = left => { document.body.classList.toggle('left', left); $('pos').textContent = left ? 'Page to center' : 'Page to left'; try { localStorage.setItem('pageLeft', left ? '1' : '0'); } catch (e) {} setTimeout(() => { if (objs.length) { buildLanes(); draw(); } }, 0); };
 $('pos').onclick = () => setPos(!document.body.classList.contains('left'));
 try { if (localStorage.getItem('pageLeft') === '1') { document.body.classList.add('left'); $('pos').textContent = 'Page to center'; } } catch (e) {}
@@ -452,6 +459,6 @@ $('theme').onclick = () => { const r = document.documentElement, d = (r.dataset.
 addEventListener('resize', () => { if (objs.length) { buildLanes(); draw(); } });
 requestAnimationFrame(tick);
 window._v = {load, at, get objs() { return objs; }, setT: t => { T = t; draw(); }};
-if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with '2 - Start viewer': drag your movie and its data folder onto it.';
+if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with "2 - Start viewer": drag your movie and its data folder onto it.';
 }
 </script></body></html>

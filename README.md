@@ -24,7 +24,7 @@ Which file to copy from each download:
 - **ffmpeg:** open the folder called `bin` inside the download and copy only `ffmpeg.exe`. Leave `ffplay.exe` and `ffprobe.exe` behind.
 - **truehdd:** copy only `truehdd.exe`.
 
-When you are done, the `tools` folder contains exactly these three programs next to the helper file that was already there: `ffmpeg.exe`, `mpv.exe`, `truehdd.exe`.
+When you are done, the `tools` folder contains exactly these three programs next to the helper files that were already there (`Start-Viewer.ps1`, `objects-wav-delay.lua` and a small text file). Leave those where they are.
 
 ## Step 1 - make the Atmos data (once per movie)
 
@@ -33,14 +33,26 @@ Drag the movie file onto **`1 - Make Atmos Files - drag and drop movie file.bat`
 - Audio track: the Atmos track is picked for you. Just press Enter.
 - Start at: type `0` for the beginning, or an exact time like `0:45:00`.
 - How long: type `all` for the whole movie, or a number of minutes from the start point. A short piece is quick; a whole movie takes much longer.
+- Save just the objects as one WAV file: type `y` or `n` (Enter = no). With `y` you also get `objects.wav`: only the sound of the audio objects (no fixed bed channels), 24-bit, one channel per object. A small `objects.txt` says which object is which channel. You can listen to it in mpv (see below) or open it in an audio editor. It is big: about 0.5 GB per object for every hour of movie, so use a short piece unless you need the whole thing.
 
-A new folder called `<movie name> - Atmos data` appears next to the movie. It holds three small files. Your movie is never changed or copied.
+A new folder called `<movie name> - Atmos data` appears next to the movie. It holds three small files (plus `objects.wav` and `objects.txt` if you said `y`). Your movie is never changed or copied.
 
 ## Step 2 - watch
 
 Select the movie file **and** its "Atmos data" folder, and drag both onto **`2 - Start viewer - drag and drop movie and folder.bat`**
 
-mpv opens (paused) and the viewer page opens in your browser. Press the space bar in mpv to start the movie. The objects move with the movie. If you pause, skip or rewind in mpv, the page follows. Close mpv when you are done.
+mpv opens (paused, 800 pixels wide, and always on top of other windows) and the viewer page opens in your browser. Press the space bar in mpv to start the movie. The objects move with the movie. If you pause, skip or rewind in mpv, the page follows. To stop mpv staying on top, click it and press **Shift+T** (again to turn it back on).
+
+## Hearing only the objects (if you made `objects.wav`)
+
+mpv starts on the movie's normal Atmos audio. `objects.wav` is loaded too, as an extra audio track. To change:
+
+1. Click once on the mpv window so it is the active window.
+2. Press **g**, then **a** (one after the other, not together).
+3. A list of the audio tracks appears. Choose **objects.wav** with the arrow keys and Enter, or click it.
+4. To go back, press **g** then **a** again and choose the movie's own audio track (the one marked TrueHD Atmos).
+
+You can also right-click the mpv window > Audio > Track. You hear only the sound the audio objects carry, so you can tell what the movie sends as objects (voices, music, effects) and what it keeps in the fixed channels. Give it a second after you switch. Skipping around in the movie keeps it in step with the picture. Close mpv when you are done.
 
 ## Watching the movie next to the viewer
 
@@ -57,7 +69,7 @@ mpv opens (paused) and the viewer page opens in your browser. Press the space ba
 
 ## The buttons
 
-- **Trails** - draws a short line behind each ball showing where it just came from.
+- **Trail** - a line behind each ball showing where it just came from, fading out at the tail. Choose Default, Long, Shortest or Off.
 - **Labels** - shows the object numbers next to the balls and the speaker names (L, C, R, Ls ...).
 - **Ball size** - Normal, Medium or Small. Only changes how big the balls are drawn.
 - **Layout** - chooses which speakers are drawn in the room. It does **not** change the sound and does **not** change how the objects move. Pick what you have in your room, or leave it on 7.1.4 or 7.1.6. It doesn't really matter.
@@ -93,6 +105,7 @@ Below the room are three groups of bars: what a 5.1.2, a 7.1.4 and a 7.1.6 syste
 - If Windows asks "Do you want to run this file?" press Run. To stop being asked, untick "Always ask before opening this file", or right-click the file > Properties > Unblock.
 - If a folder holds several movies, drag just the one movie file onto step 1.
 - Long folder names are fine; the tool shortens the data folder name by itself.
+- To make mpv start bigger or smaller, open `tools\Start-Viewer.ps1` in Notepad and change the number in `'--autofit=800'` (the width in pixels).
 
 ## Credits
 

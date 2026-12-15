@@ -17,7 +17,7 @@ Which file to copy from each download:
   - ffmpeg:  open the folder called "bin" inside the download and copy only  ffmpeg.exe
              (leave ffplay.exe and ffprobe.exe behind)
   - truehdd: copy only  truehdd.exe
-When you are done, the tools folder contains: ffmpeg.exe   mpv.exe   truehdd.exe   (next to the helper file that was already there).
+When you are done, the tools folder contains: ffmpeg.exe   mpv.exe   truehdd.exe   (next to the helper files that were already there: Start-Viewer.ps1, objects-wav-delay.lua and a small text file). Leave those where they are.
 
 
 STEP 1 - MAKE THE ATMOS DATA (once per movie)
@@ -28,7 +28,13 @@ Drag the movie file onto:
   - Start at: type 0 for the beginning, or an exact time like 0:45:00.
   - How long: type all for the whole movie, or a number of minutes from the start point.
     (A short piece is quick. A whole movie takes much longer.)
-A new folder called "<movie name> - Atmos data" appears next to the movie. It holds three small files.
+  - Save just the objects as one WAV file: type y or n (Enter = no).
+    With y you also get "objects.wav": only the sound of the audio objects (no fixed bed channels), 24-bit, one channel
+    per object. A small "objects.txt" says which object is which channel. You can listen to it in mpv (see below)
+    or open it in an audio editor. It is big: about 0.5 GB per object for every hour of movie, so use a short piece
+    unless you need the whole thing.
+A new folder called "<movie name> - Atmos data" appears next to the movie. It holds three small files
+(plus objects.wav and objects.txt if you said y).
 Your movie is never changed or copied.
 
 
@@ -36,9 +42,24 @@ STEP 2 - WATCH
 --------------
 Select the movie file AND its "Atmos data" folder, and drag both onto:
   "2 - Start viewer - drag and drop movie and folder.bat"
-mpv opens (paused) and the viewer page opens in your browser. Press the space bar in mpv to start the movie.
+mpv opens (paused, 800 pixels wide, and always on top of other windows) and the viewer page opens in your browser.
+Press the space bar in mpv to start the movie.
 The objects move with the movie. If you pause, skip or rewind in mpv, the page follows.
 Close mpv when you are done.
+(If you want mpv to stop staying on top, click on it and press Shift+T. Press Shift+T again to turn it back on.)
+
+
+HEARING ONLY THE OBJECTS (if you made objects.wav)
+--------------------------------------------------
+mpv starts on the movie's normal Atmos audio. The objects.wav file is loaded too, as an extra audio track. To change:
+  1. Click once on the mpv window so it is the active window.
+  2. Press the g key, then the a key.  (g, then a: you do not hold them together.)
+  3. A list of the audio tracks appears. Choose the one called objects.wav (use the arrow keys and Enter, or click it).
+  4. To go back, press g then a again and choose the movie's own audio track (the one marked TrueHD Atmos).
+You can also right-click the mpv window > Audio > Track.
+You hear only the sound that the audio objects carry, so you can tell what the movie sends as objects (voices, music,
+effects) and what it keeps in the fixed channels. Give it a second after you switch. If you skip around in the movie
+while the objects track is playing, it stays in step with the picture.
 
 
 WATCHING THE MOVIE NEXT TO THE VIEWER
@@ -63,7 +84,7 @@ WHAT YOU SEE AT THE TOP
 
 THE BUTTONS
 -----------
-  Trails         Draws a short line behind each ball that shows where it just came from. Turn it off for a clean view.
+  Trail          Draws a line behind each ball that shows where it just came from, fading out at the tail. Choose Default, Long, Shortest, or Off for a clean view.
   Labels         Shows the object numbers next to the balls and the speaker names (L, C, R, Ls ...). Turn it off
                  for a clean view.
   Ball size      Normal, Medium or Small. Only changes how big the balls are drawn.
@@ -117,6 +138,8 @@ TIPS
   - If Windows asks "Do you want to run this file?" press Run. To stop being asked, untick
     "Always ask before opening this file", or right-click the file > Properties > Unblock.
   - If a folder holds several movies, drag just the one movie file onto step 1.
+  - To make mpv start bigger or smaller, open tools\Start-Viewer.ps1 in Notepad and change the number in
+    '--autofit=800' (the width in pixels).
   - Long folder names are fine; the tool shortens the data folder name by itself.
 
 
