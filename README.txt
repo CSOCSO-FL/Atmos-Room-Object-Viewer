@@ -56,23 +56,19 @@ player is the only sound. It lets you hear the HEIGHT (ceiling) sound alone, or 
 It is experimental and the result depends on your receiver. Not made by, or connected to, Dolby. Use only files from
 films you own.
 
-Set up (once):
-  1. In step 1, answer y to the question about saving the audio. This makes audio.wav in the movie's Atmos data folder.
-  2. In Windows Sound settings, pick your HDMI device and set Spatial sound to "Dolby Atmos for home theater".
-  3. AtmosObjectPlayer.exe is already in the "tools" folder of the release zip. The first time it runs, Windows may say
-     "Windows protected your PC", because the program is not code-signed. Choose "More info", then "Run anyway".
+It needs the audio file from step 1 (answer y to the audio question there).
 
-To use it:
-  1. Drag the movie and its Atmos data folder onto "2 - Start viewer" as always. The player's messages show in the same
-     black window.
-  2. Press the space bar in mpv to start the movie.
-  3. On the viewer page, move the slider "Heights volume always 100%, Rest of the audio". You can move it at any time,
-     even while the movie plays.
+Set up (once):
+  1. In Windows Sound settings, pick your HDMI device and set Spatial sound to "Dolby Atmos for home theater".
+  2. The first time the player runs, Windows may say "Windows protected your PC", because the program is not
+     code-signed. Choose "More info", then "Run anyway".
+
+To use it: start the movie as in step 2 (the player's messages show in the same black window). Then, on the viewer page,
+move the slider "Heights volume always 100%, Rest of the audio". You can move it at any time, even while the movie plays.
        0%     heights only: just the sound from the ceiling speakers
        20%    heights in full, with a quiet bed of the rest underneath
        100%   all audio, the whole mix (it starts here)
-  A sound near the ceiling counts as height, a sound at ear level counts as "the rest", and a sound half way up is split
-  between the two. The LFE bass channel counts as "the rest".
+  Ear-level sound and the LFE bass channel count as "the rest". A sound half way up is split between the two.
 
 Good to know:
   - Pause, skip and rewind in mpv are followed. Closing mpv closes the player.
