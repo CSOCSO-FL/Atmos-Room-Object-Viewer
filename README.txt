@@ -17,7 +17,7 @@ Which file to copy from each download:
   - ffmpeg:  open the folder called "bin" inside the download and copy only  ffmpeg.exe
              (leave ffplay.exe and ffprobe.exe behind)
   - truehdd: copy only  truehdd.exe
-When you are done, the tools folder contains: ffmpeg.exe   mpv.exe   truehdd.exe   (next to the helper files that were already there: Start-Viewer.ps1 and a small text file). Leave those where they are.
+When you are done, the tools folder contains: ffmpeg.exe   mpv.exe   truehdd.exe   (next to the helper files that were already there: AtmosObjectPlayer.exe, Start-Viewer.ps1 and a small text file). Leave those where they are.
 
 
 STEP 1 - MAKE THE ATMOS DATA (once per movie)
@@ -54,13 +54,17 @@ HEARING THE MOVIE ON YOUR RECEIVER (Atmos Object Player, optional)
 This plays the movie's audio to your receiver as real Atmos objects and speaker channels, in step with mpv, and lets you
 choose what you hear. It is experimental and the result depends on your receiver. Not made by, or connected to, Dolby.
 Use only files from films you own.
-You need: audio.wav from step 1 (answer y to the audio question), and the program built once:
+You need: audio.wav from step 1 (answer y to the audio question).
+The program AtmosObjectPlayer.exe comes ready-made in the "tools" folder of the release zip, so there is nothing to build.
+The first time it runs, Windows may say "Windows protected your PC", because the program is not code-signed. Choose
+"More info", then "Run anyway".
+Then, once, in Windows Sound settings, pick your HDMI device and set Spatial sound to "Dolby Atmos for home theater".
+Build it yourself instead (optional). If you only have the source, or prefer to build it:
   1. In Visual Studio make a new Console App (C++), set it to x64 and Release.
   2. Put the two files from the app folder (AtmosObjectPlayer.cpp and objects_core.h) into the project folder and use
      AtmosObjectPlayer.cpp as the only source file. Project > Properties > C/C++ > Code Generation > Runtime Library = /MT,
      and C/C++ > Language > C++ Language Standard = C++17.
   3. Build (Release, x64). Copy ONLY AtmosObjectPlayer.exe into the tools folder, next to mpv.exe.
-  4. In Windows Sound settings, pick your HDMI device and set Spatial sound to "Dolby Atmos for home theater".
 Then use '2 - Start viewer' as always. The player's messages show in the same black window. mpv is muted while the player
 plays. On the viewer page a new control appears:
   The viewer page has a slider, "Rest of the audio" (0 to 100%). The sound that is up high, the part meant for your
