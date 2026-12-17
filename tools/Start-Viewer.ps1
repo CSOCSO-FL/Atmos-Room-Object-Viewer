@@ -90,17 +90,22 @@ while (-not $pipe.IsConnected) {
 # if AtmosObjectPlayer.exe is in the tools folder and the audio files exist, start it: it plays the movie audio to your receiver
 $player = Join-Path $here 'AtmosObjectPlayer.exe'
 $hasPlayer = $false
+$playerNote = ''
 $modeFile = Join-Path $env:TEMP ('atmos-player-mode-' + $pipeName + '.txt')
 if ((Test-Path -LiteralPath $player) -and $audioWav -and (Test-Path -LiteralPath $audioTxt) -and $meta) {
   [System.IO.File]::WriteAllText($modeFile, '100')
   $pa = @($pipeName, $audioWav, $audioTxt, $meta, $secs.ToString([Globalization.CultureInfo]::InvariantCulture), [string]$playerDelayMs, $modeFile)
   Start-Process -FilePath $player -ArgumentList ($pa | ForEach-Object { '"' + $_ + '"' }) -NoNewWindow | Out-Null
   $hasPlayer = $true
-  Write-Host 'Atmos Object Player started (its messages show in this window). Choose what to hear with Playback on the viewer page.'
+  Write-Host 'Atmos Object Player started (its messages show in this window). Use the slider on the viewer page to choose how much of the rest of the audio you hear.'
 } elseif (Test-Path -LiteralPath $player) {
-  Write-Host "AtmosObjectPlayer.exe is in the tools folder but this movie has no audio.wav. Run '1 - Make Atmos Files' and answer y to the audio question."
+  $playerNote = 'This movie has no audio.wav, so there is no sound option. Run 1 - Make Atmos Files again and answer y to the audio question.'
+  Write-Host $playerNote
+} elseif ($audioWav) {
+  $playerNote = 'AtmosObjectPlayer.exe is not in the tools folder, so there is no sound option. Copy it from the release zip into the tools folder and start the viewer again.'
+  Write-Host $playerNote
 }
-$infoJson = $infoJson -replace '\}$', (',"hasPlayer":' + $hasPlayer.ToString().ToLower() + '}')
+$infoJson = $infoJson -replace '\}$', (',"hasPlayer":' + $hasPlayer.ToString().ToLower() + ',"playerNote":"' + $playerNote + '"}')
 $reader = New-Object System.IO.StreamReader($pipe)
 $writer = New-Object System.IO.StreamWriter($pipe)
 $writer.AutoFlush = $true

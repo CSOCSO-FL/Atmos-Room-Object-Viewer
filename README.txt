@@ -75,6 +75,8 @@ Good to know:
   - Sound and picture not together? Open tools\Start-Viewer.ps1 in Notepad and change  $playerDelayMs = 0  (milliseconds).
   - When the player starts, the black window lists every channel with its loudness. You can ignore that list. It only
     helps if something sounds wrong.
+  - No slider on the page? A short note under the seek bar says why (usually AtmosObjectPlayer.exe is missing from the
+    tools folder, or the movie was made without the audio file).
   - Something wrong? The player writes %AppData%\Atmos Object Player\log.txt.
   - Windows allows a limited number of objects at once (the player prints how many). If the movie has more, the busiest
     play and the rest stay silent.
