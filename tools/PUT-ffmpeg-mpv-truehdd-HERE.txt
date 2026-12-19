@@ -1,5 +1,0 @@
-Put these three files in this folder:
-  ffmpeg.exe
-  mpv.exe
-  truehdd.exe
-(See README.txt for where to download them.)
