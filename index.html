@@ -36,7 +36,7 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 .sh i b{display:block;height:100%}
 .sh span{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:#c0221a;font-weight:600}
-.mgrid{display:grid;gap:14px;grid-template-columns:1fr}@media (min-width:1100px){.mgrid{grid-template-columns:5fr 7fr 8fr}}.mrow{min-width:0}.sw{position:relative;display:inline-block;width:42px;height:22px}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;border-radius:11px;background:var(--line);cursor:pointer;transition:.2s}.sw span:before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:var(--ink);transition:.2s}.sw input:checked+span{background:var(--floor)}.sw input:checked+span:before{transform:translateX(20px)}.mt{font:600 15px Inter,sans-serif;color:var(--mute)}.mrow svg{height:260px}
+.mgrid{display:grid;gap:14px;grid-template-columns:1fr}@media (min-width:1100px){.mgrid{grid-template-columns:5fr 7fr 10fr}}.mrow{min-width:0}.ibtn{width:18px;height:18px;min-height:0;padding:0;border-radius:50%;border:1.5px solid var(--mute);background:none;color:var(--mute);font:italic 700 11px Georgia,serif;cursor:pointer;line-height:1}.ibtn:hover,.ibtn[aria-expanded=true]{border-color:var(--ink);color:var(--ink)}.sw{position:relative;display:inline-block;width:42px;height:22px}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;border-radius:11px;background:var(--line);cursor:pointer;transition:.2s}.sw span:before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:var(--ink);transition:.2s}.sw input:checked+span{background:var(--floor)}.sw input:checked+span:before{transform:translateX(20px)}.mt{font:600 15px Inter,sans-serif;color:var(--mute)}.mrow svg{height:260px}
 .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:12px 0 0}.il{font:600 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.iv{font:600 16px Inter,sans-serif;margin-top:4px;word-break:break-word}
 .credit{font-size:13px;color:var(--mute);margin-top:16px}
 </style></head><body><main>
@@ -48,24 +48,19 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
  <input type="text" id="len" style="display:none">
 </div>
 <p id="msg" style="margin:8px 0;font-size:14px;color:var(--mute)"></p>
-<details id="pbh" style="display:none;margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--mute)">
-<summary style="cursor:pointer;font-weight:600">What does "Rest of the audio" do?</summary>
-<div style="padding:8px 0 0 4px;max-width:900px">
-<p style="margin:0 0 6px">The Atmos Object Player plays the movie audio to your receiver. The sound that is up high, the part meant for your ceiling speakers, always plays in full. The slider sets how loud everything else plays: the ear-level sound and the LFE bass channel.</p>
-<ul style="margin:0 0 8px 18px;padding:0">
-<li><b>0%</b>: heights only. You hear just the ceiling speakers' sound.</li>
-<li><b>20%</b>: heights in full, with a quiet bed of the rest underneath.</li>
-<li><b>100%</b>: all audio, the whole mix.</li>
-</ul>
-<p style="margin:0">A sound near the ceiling counts as height, a sound at ear level counts as the rest, and a sound half way up is split between the two. You can move the slider at any time, even while the movie plays.</p>
-</div></details>
 <div class="bar">
  <span class="time" id="tm">0:00.0</span><span id="lstat" style="display:none;font:600 14px Inter,sans-serif;border-radius:6px;padding:6px 10px;border:1px solid var(--line);background:var(--zone)"></span><span id="oor" style="display:none;font:700 14px Inter,sans-serif;color:#fff;background:#c0392b;border-radius:6px;padding:6px 10px"></span>
- <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+ <input type="range" id="seek" min="0" max="1000" value="0" disabled style="min-width:120px">
  <div id="lbuf" title="Bright: played. Light: buffered (the objects already read ahead of the movie)." style="display:none;flex:1;min-width:200px;height:8px;border-radius:4px;background:var(--zone);border:1px solid var(--line);position:relative;overflow:hidden"><div id="lbufB" style="position:absolute;top:0;bottom:0;left:0;width:0;background:var(--mute);opacity:.5"></div><div id="lbufP" style="position:absolute;top:0;bottom:0;left:0;width:0;background:var(--floor)"></div></div>
  <span id="mpvbar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><input type="hidden" id="moff" value="0:00">
   <label>Sync time shift (s) <input type="number" id="nudge" value="0" step="0.05" style="width:80px" title="Moves the objects a little earlier (+) or later (-) compared with the movie"></label></span>
- <label id="pbw" style="display:none">Heights volume always 100%, Rest of the audio: <input type="range" id="pb" min="0" max="100" step="1" value="100" style="width:150px;vertical-align:middle" title="0% = heights only, 100% = all audio"> <span id="pbv" style="display:inline-block;min-width:3.2em">100%</span></label>
+ <label id="pbw" style="display:none">Heights volume always 100%, Rest of the audio: <input type="range" id="pb" min="0" max="100" step="1" value="100" style="width:130px;min-width:130px;vertical-align:middle" title="0% = heights only, 100% = all audio"> <span id="pbv" style="display:inline-block;min-width:3.2em">100%</span> <span style="position:relative;display:inline-block;vertical-align:middle"><button type="button" id="pbinfo" class="ibtn" aria-expanded="false" aria-label="About the heights volume">i</button><span id="pbinfotext" style="display:none;position:absolute;right:0;top:26px;z-index:5;width:380px;color:var(--mute);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;line-height:1.4;white-space:normal"><b style="display:block;margin:0 0 6px;color:var(--ink)">Only changes the sound that the Atmos Object Player sends to your receiver.</b><span style="display:block;margin:0 0 6px">The Atmos Object Player plays the movie audio to your receiver. The sound that is up high, the part meant for your ceiling speakers, always plays in full. The slider sets how loud everything else plays: the ear-level sound and the LFE bass channel.</span>
+<span style="display:block;margin:0 0 6px">
+<span style="display:block">• <b>0%</b>: heights only. You hear just the ceiling speakers' sound.</span>
+<span style="display:block">• <b>20%</b>: heights in full, with a quiet bed of the rest underneath.</span>
+<span style="display:block">• <b>100%</b>: all audio, the whole mix.</span>
+</span>
+<span style="display:block;margin:0">A sound near the ceiling counts as height, a sound at ear level counts as the rest, and a sound half way up is split between the two. You can move the slider at any time, even while the movie plays.</span></span></span></label>
  <span id="pbn" style="display:none;opacity:.75;font-size:13px"></span>
  <span style="flex-basis:100%;height:0"></span>
  <label>Trail <select id="trl"><option value="0.32" selected>Default</option><option value="0.64">Long</option><option value="0.21">Short</option><option value="0">Off</option></select></label>
@@ -78,6 +73,8 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 </div>
 <div id="roomwrap" style="position:relative">
 <div id="hbar" style="position:absolute;z-index:2;left:12px;top:34px;bottom:70px;display:flex;flex-direction:column;gap:4px;pointer-events:none;font-size:14px">
+ <div style="display:flex;align-items:center;gap:8px;pointer-events:auto;margin-bottom:4px;font-size:13px"><span>Energy</span><label class="sw"><input type="checkbox" id="hsw"><span></span></label><span>Sounds like</span><button type="button" id="hinfo" class="ibtn" aria-expanded="false" aria-label="What do Energy and Sounds like mean?">i</button></div>
+ <div id="hinfotext" style="display:none;pointer-events:auto;max-width:300px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;line-height:1.4"><b>Energy:</b> the share of the sound energy, as measured. Heights are usually quieter than the fronts, so this is often only a few percent.<br><b>Sounds like:</b> weighted the way ears hear it: 10 dB quieter sounds about half as loud. Closer to what you notice in the room.<br>Both come from the movie's mix, so they are the same for any layout with heights.</div>
  <div style="display:flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:3px;background:var(--up)"></i><span>Heights right now: <b id="hnow">-</b> of the sound</span></div>
  <div style="display:flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:3px;background:var(--updark)"></i><span>In what you have watched: <b id="htot">-</b></span></div>
  <div style="display:flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:3px;background:var(--floor)"></i><span style="color:var(--mute)">Ear level</span></div>
@@ -94,12 +91,12 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 </div>
 </div>
 <div class="card" style="margin-top:12px"><h2 id="ctitle">Share of the total sound that each speaker plays (all active objects added together; each layout adds up to 100%)</h2>
- <div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:14px"><span>5.1.2 · 7.1.4 · 7.1.6</span>
- <label class="sw" title="Switch which layouts the level bars show"><input type="checkbox" id="msw"><span></span></label><span>5.1.4 · 9.1.6</span></div>
+ <div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:14px"><span>5.1.2 · 7.1.4 · 9.1.6</span>
+ <label class="sw" title="Switch which layouts the level bars show"><input type="checkbox" id="msw"><span></span></label><span>5.1.4 · 7.1.6</span></div>
  <div class="mgrid" id="mgrid">
  <div class="mrow"><div class="mt">5.1.2</div><svg id="m0"></svg></div>
  <div class="mrow"><div class="mt">7.1.4</div><svg id="m1"></svg></div>
- <div class="mrow"><div class="mt">7.1.6</div><svg id="m2"></svg></div></div>
+ <div class="mrow"><div class="mt">9.1.6</div><svg id="m2"></svg></div></div>
  <p id="cnote" style="margin:6px 0 0;font-size:13px"></p></div>
 <div class="card" style="margin-top:12px"><h2>When each object is active</h2><svg id="lanes"></svg></div>
 <div style="margin-top:12px">
@@ -201,6 +198,9 @@ $('bs').onchange = () => { ballK = +$('bs').value; draw(); };
 $('lay').value = layIdx;
 $('lay').onchange = () => { layIdx = +$('lay').value; draw(); };
 $('msw').onchange = () => setMeters($('msw').checked ? 1 : 0);
+$('pbinfo').onclick = e => { e.preventDefault(); const o = $('pbinfotext').style.display === 'none'; $('pbinfotext').style.display = o ? '' : 'none'; $('pbinfo').setAttribute('aria-expanded', o); };
+$('hinfo').onclick = () => { const o = $('hinfotext').style.display === 'none'; $('hinfotext').style.display = o ? '' : 'none'; $('hinfo').setAttribute('aria-expanded', o); };
+$('hsw').onchange = () => { hEar = $('hsw').checked; try { localStorage.setItem('aro-hear', hEar ? '1' : '0'); } catch (e) {} hAcc.lastT = null; draw(); };
 addEventListener('resize', () => setMeters(mset));
 
 const fmtL = t => { t = Math.round(t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60; return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
@@ -356,13 +356,13 @@ function actPairs(li = layIdx) {
 }
 function stFor(p, li = layIdx) { const pairs = {}; actPairs(li).forEach(a => pairs[a.k] = true); return {x:p[0], y:p[1], z:p[2], floor:PRESETS[li][1], pairs, trims}; }
 /* ---------- combined speaker use: level bars for three layouts ---------- */
-const METER_SETS = [['5.1.2', '7.1.4 tops', '7.1.6'], ['5.1.4 tops', '9.1.6']];
+const METER_SETS = [['5.1.2', '7.1.4 tops', '9.1.6'], ['5.1.4 tops', '7.1.6']];
 let mset = 0; try { mset = +localStorage.getItem('aro-mset') === 1 ? 1 : 0; } catch (e) {}
 let METERS = METER_SETS[mset];
 function setMeters(i) {
   mset = i; METERS = METER_SETS[i]; try { localStorage.setItem('aro-mset', i); } catch (e) {}
   METER_SETS[0].forEach((_, mi) => { const r = $('m' + mi).parentNode; r.style.display = METERS[mi] ? '' : 'none'; if (METERS[mi]) r.querySelector('.mt').textContent = METERS[mi].replace(' tops', ''); });
-  $('mgrid').style.gridTemplateColumns = innerWidth >= 1100 ? (i ? '6fr 11fr' : '5fr 7fr 8fr') : '';
+  $('mgrid').style.gridTemplateColumns = innerWidth >= 1100 ? (i ? '9fr 13fr' : '5fr 7fr 10fr') : '';
   $('msw').checked = !!i; drawContrib();
 }
 /* ---- real loudness: one RMS value per channel every 100 ms, measured by ffmpeg from the .atmos.audio file ---- */
@@ -475,30 +475,33 @@ const glowSvg = (x, y, r, k, col) => { const g = SG[k] || 0; return g > 0.02 ? `
 const spkFill = (k, col) => { const g = SG[k] || 0; return g > 0.02 ? `fill="${col}" fill-opacity="${(0.25 + 0.75*g).toFixed(2)}"` : 'fill="var(--bg)"'; };
 
 /* ---------- 1. height share: how much of the sound is in the height speakers ---------- */
-let hAcc = {up:0, all:0, lastT:null};
+let hAcc = {up:0, all:0, upL:0, allL:0, lastT:null}, hEar = false;
+try { hEar = localStorage.getItem('aro-hear') === '1'; } catch (e) {}
 /* height share of the mix itself, the same for every layout that has heights:
    each object's sound goes up by its height (the same split the panner uses), plus the top-middle bed channels */
 function heightMix() {
-  const lvl = levelsUsable(); let up = 0, all = 0;
+  const lvl = levelsUsable(); let up = 0, all = 0, upL = 0, allL = 0;
+  const ear = p => p > 0 ? Math.pow(2, Math.log10(p)) : 0;   /* 10*log10(p) dB -> sounds-like loudness 2^(dB/10) */
   objs.forEach(o => {
     const st = at(o, T); if (!st.a) return;
     const p = lvl ? Math.pow(10, levelAt(allIds.indexOf(o.id), T) / 10) : 1;
-    up += p * s2(cl(q(st.p[2], 75), 0, 1)); all += p;
+    const h = s2(cl(q(st.p[2], 75), 0, 1)), e = lvl ? ear(p) : 1; up += p * h; all += p; upL += e * h; allL += e;
   });
   if (lvl) bedIds.forEach(id => {
     const nm = BEDSPK[id]; if (!nm || nm === 'LFE') return;
     const p = Math.pow(10, levelAt(allIds.indexOf(id), T) / 10); if (!(p > 0)) return;
-    all += p; if (nm === 'Ltm' || nm === 'Rtm') up += p;
+    const e = ear(p); all += p; allL += e; if (nm === 'Ltm' || nm === 'Rtm') { up += p; upL += e; }
   });
-  return {up, all};
+  return {up, all, upL, allL};
 }
 function heightStat() {
   if (!$('hbar')) return;
-  const {up, all} = heightMix();
+  const m = heightMix();
   const dt = hAcc.lastT == null ? 0 : T - hAcc.lastT; hAcc.lastT = T;
-  if (dt > 0 && dt < 1 && all > 0) { hAcc.up += up * dt; hAcc.all += all * dt; }
-  const pc = v => (v < 0.1 ? (v*100).toFixed(1) : Math.round(v*100)) + '%', now = all > 0 ? up/all : 0, tt = hAcc.all > 0 ? hAcc.up/hAcc.all : 0;
-  $('hnow').textContent = all > 0 ? pc(now) : '-'; $('htot').textContent = hAcc.all > 0 ? pc(tt) : '-';
+  if (dt > 0 && dt < 1 && m.all > 0) { hAcc.up += m.up * dt; hAcc.all += m.all * dt; hAcc.upL += m.upL * dt; hAcc.allL += m.allL * dt; }
+  const up = hEar ? m.upL : m.up, all = hEar ? m.allL : m.all, aU = hEar ? hAcc.upL : hAcc.up, aA = hEar ? hAcc.allL : hAcc.all;
+  const pc = v => (v < 0.1 ? (v*100).toFixed(1) : Math.round(v*100)) + '%', now = all > 0 ? up/all : 0, tt = aA > 0 ? aU/aA : 0;
+  $('hnow').textContent = all > 0 ? pc(now) : '-'; $('htot').textContent = aA > 0 ? pc(tt) : '-';
   $('hbN').style.height = (now*100).toFixed(1) + '%'; $('hbT').style.height = (tt*100).toFixed(1) + '%';
 }
 function draw() {
@@ -552,7 +555,7 @@ if (location.protocol.startsWith('http')) fetch('/time', {cache:'no-store'}).the
         $('pbw').style.display = '';
         const pb = $('pb'); let pbWait = 0;
         pb.oninput = () => { $('pbv').textContent = pb.value + '%'; clearTimeout(pbWait); pbWait = setTimeout(() => { fetch('/mode?v=' + pb.value, {cache:'no-store'}).catch(() => {}); }, 60); };
-        $('pbh').style.display = '';
+
       } else if (info.playerNote && objs.length) { $('pbn').textContent = info.playerNote; $('pbn').style.display = ''; }
     } else if (info.live) { liveStart(info);
     } else { $('msg').textContent = 'No Atmos data found for this movie. Watch it with "1 - Watch live with mpv", or run "3a - Make Atmos files" on it first and then drag the movie and its new data folder onto "3b - Watch with receiver sound in mpv".'; 
@@ -650,6 +653,7 @@ addEventListener('resize', () => { if (objs.length) { buildLanes(); draw(); } })
 requestAnimationFrame(tick);
 window._v = {load, at, get objs() { return objs; }, setT: t => { T = t; draw(); }};
 if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with one of the start files: "1 - Watch live with mpv", "2 - Watch live with Kodi" or "3b - Watch with receiver sound in mpv".';
-}
+try { $('hsw').checked = hEar; } catch (e) {}
 try { setMeters(mset); } catch (e) {}
+}
 </script></body></html>
