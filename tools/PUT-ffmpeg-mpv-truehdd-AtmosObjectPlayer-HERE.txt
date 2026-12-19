@@ -1,0 +1,19 @@
+PUT THESE FILES IN THIS tools FOLDER
+====================================
+
+Download these yourself (free). Copy ONLY the one file named here from each download:
+
+  ffmpeg.exe    https://ffmpeg.org/download.html   (Windows build: inside the bin folder)
+  truehdd.exe   https://github.com/truehdd/truehdd  (Releases page)
+  mpv.exe       https://mpv.io/installation/        (Windows build; not needed if you only use Kodi)
+
+AtmosObjectPlayer.exe (only for 3a + 3b, hearing the heights on their own):
+
+  - If you downloaded the ready-to-use zip, it is already here. Nothing to do.
+  - If you got the code from GitHub instead, download the zip from the Releases page
+    and copy AtmosObjectPlayer.exe from its tools folder into this tools folder:
+    https://github.com/CSOCSO-FL/Atmos-Room-Object-Viewer/releases/latest
+    (Or build it yourself from the source code in the app folder, with Visual Studio.)
+
+Leave the .ps1 files that are already here where they are.
+Mac users: see the "On a Mac" section in README.txt (the files there have no .exe).

@@ -43,8 +43,8 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 <h1>Atmos Room Object Viewer</h1>
 <div class="card info" id="info">
  <div><div class="il">Movie</div><div class="iv" id="src">-</div></div>
- <div><div class="il">Atmos data covers</div><div class="iv" id="rng">-</div></div>
- <div><div class="il">mpv</div><div class="iv" id="mpvst">Not connected</div></div>
+ <div><div class="il" id="rnglbl">Atmos data covers</div><div class="iv" id="rng">-</div></div>
+ <div><div class="il" id="plnm">mpv</div><div class="iv" id="mpvst">Not connected</div></div>
  <input type="text" id="len" style="display:none">
 </div>
 <p id="msg" style="margin:8px 0;font-size:14px;color:var(--mute)"></p>
@@ -60,8 +60,9 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 <p style="margin:0">A sound near the ceiling counts as height, a sound at ear level counts as the rest, and a sound half way up is split between the two. You can move the slider at any time, even while the movie plays.</p>
 </div></details>
 <div class="bar">
- <span class="time" id="tm">0:00.0</span><span id="oor" style="display:none;font:700 14px Inter,sans-serif;color:#fff;background:#c0392b;border-radius:6px;padding:6px 10px"></span>
+ <span class="time" id="tm">0:00.0</span><span id="lstat" style="display:none;font:600 14px Inter,sans-serif;border-radius:6px;padding:6px 10px;border:1px solid var(--line);background:var(--zone)"></span><span id="oor" style="display:none;font:700 14px Inter,sans-serif;color:#fff;background:#c0392b;border-radius:6px;padding:6px 10px"></span>
  <input type="range" id="seek" min="0" max="1000" value="0" disabled>
+ <div id="lbuf" title="Bright: played. Light: buffered (the objects already read ahead of the movie)." style="display:none;flex:1;min-width:200px;height:8px;border-radius:4px;background:var(--zone);border:1px solid var(--line);position:relative;overflow:hidden"><div id="lbufB" style="position:absolute;top:0;bottom:0;left:0;width:0;background:var(--mute);opacity:.5"></div><div id="lbufP" style="position:absolute;top:0;bottom:0;left:0;width:0;background:var(--floor)"></div></div>
  <span id="mpvbar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><input type="hidden" id="moff" value="0:00">
   <label>Sync time shift (s) <input type="number" id="nudge" value="0" step="0.05" style="width:80px" title="Moves the objects a little earlier (+) or later (-) compared with the movie"></label></span>
  <label id="pbw" style="display:none">Heights volume always 100%, Rest of the audio: <input type="range" id="pb" min="0" max="100" step="1" value="100" style="width:150px;vertical-align:middle" title="0% = heights only, 100% = all audio"> <span id="pbv" style="display:inline-block;min-width:3.2em">100%</span></label>
@@ -91,7 +92,7 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 <div style="margin-top:12px">
  <div class="card"><h2>Objects</h2><table id="tbl"></table></div>
 </div>
-<p class="credit">Panning rules measured and modelled by azzy_mazzy (AudioScienceReview forum) from the Dolby Atmos Renderer 5.5.1. Design and features by CSOCSO, youtube.com/@CSOCSO. Version 1.1. MIT License. Use only files from films you own. Not made by, or connected to, Dolby. Dolby and Atmos are trademarks of Dolby Laboratories.</p>
+<p class="credit">Panning rules measured and modelled by azzy_mazzy (AudioScienceReview forum) from the Dolby Atmos Renderer 5.5.1. Design and features by CSOCSO, youtube.com/@CSOCSO. Version 1.2. MIT License. Use only files from films you own. Not made by, or connected to, Dolby. Dolby and Atmos are trademarks of Dolby Laboratories.</p>
 </main>
 
 <script>
@@ -150,11 +151,11 @@ function parse(text) {
   for (const e of evs) {
     if (e.s == null) continue;
     last = Math.max(last, e.s);
-    let o = by.get(e.id); if (!o) by.set(e.id, o = {id:e.id, snaps:[], cur:{a:false, p:[0,0,0]}, hasPos:false});
-    if (e.active != null) o.cur.a = e.active;
+    let o = by.get(e.id); if (!o) by.set(e.id, o = {id:e.id, snaps:[], cur:{a:false, p:[0,0,0]}, hasPos:false, hasA:false});
+    if (e.active != null) { o.cur.a = e.active; o.hasA = true; }
     if (e.pos) { o.cur.p = e.pos; o.hasPos = true; }
     if (e.active == null && !e.pos) continue;
-    o.snaps.push({t:e.s/rate, a:o.cur.a, p:o.cur.p.slice()});
+    o.snaps.push({t:e.s/rate, a:o.cur.a, p:o.cur.p.slice(), na:!o.hasA, np:!o.hasPos});   /* na/np: not stated yet in this file (used by live mode) */
   }
   const list = [...by.values()].filter(o => o.hasPos).sort((a,b) => a.id-b.id);
   if (!list.length) throw new Error('No object positions found in this file (only beds).');
@@ -419,19 +420,31 @@ function draw() {
   if (!objs.length) return;
   const o0 = parseL($('moff').value) || 0, hms = t => { t = Math.round(t); return Math.floor(t/3600) + ':' + String(Math.floor(t%3600/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); }, rem = Math.ceil(Math.max(0, dur - T - 0.001));
   $('rng').textContent = hms(o0) + ' - ' + hms(o0 + dur) + '  (' + fmtL(dur) + ')';
+  if (liveOn) {   /* live: show it like a video player's buffer */
+    const now = o0 + T, ahead = Math.max(0, Math.round(o0 + dur - now)), L = liveLen > 0 ? liveLen : 0;
+    $('rng').textContent = 'up to ' + hms(o0 + dur) + '  (' + ahead + ' s ahead)';
+    $('tm').textContent = hms(now) + (L ? ' / ' + hms(L) : '') + '   Buffered ' + ahead + ' s ahead';
+    if (L) { $('lbufP').style.width = Math.min(100, now / L * 100) + '%'; $('lbufB').style.width = Math.min(100, (o0 + dur) / L * 100) + '%'; }
+  } else {
   $('tm').textContent = '-' + Math.floor(rem/60) + ':' + String(rem%60).padStart(2,'0') + '  @ ' + hms(o0) + ' - ' + hms(o0 + dur); $('seek').value = Math.round(T/dur*1000);
+  }
   const c = $('cursor'), W = lanes._W || 900; if (c) { const x = LW + T/dur*(W-LW-10); c.setAttribute('x1', x); c.setAttribute('x2', x); }
   if (show3d) draw3D(); else { drawTop(); drawSide(); } drawShares(); drawContrib(); updateTable();
 }
 /* ---------- follow mpv (only when the page is served by Watch-With-mpv) ---------- */
-let mpvOn = false, mp = null, mpvTimer = 0;
+let mpvOn = false, mp = null, mpvTimer = 0, pn = 'mpv';   /* pn: the player the helper follows (mpv or Kodi) */
 const mpvOffset = () => parseL($('moff').value) - (+$('nudge').value || 0);
 async function mpvPoll() {
   try {
     const r = await fetch('/time', {cache:'no-store'}), j = await r.json(), now = performance.now();
-    if (j.closed) { $('mpvst').textContent = 'mpv was closed'; mpvOn = false; clearInterval(mpvTimer); return; }
-    if (j.t == null) { $('mpvst').textContent = 'Waiting for mpv...'; return; }
-    mp = {t:j.t, pause:!!j.pause, at:now}; if (mpvOn) $('mpvst').textContent = (objs.length && j.t - mpvOffset() > dur + 0.5) ? 'mpv is past the end of the Atmos data' : (j.pause ? 'Following mpv (paused)' : 'Following mpv (playing)');
+    if (j.closed) { $('mpvst').textContent = pn + ' was closed'; mpvOn = false; clearInterval(mpvTimer); return; }
+    if (j.t == null) { $('mpvst').textContent = j.note || ('Waiting for ' + pn + '...'); return; }
+    /* keep a smooth clock: small differences (a late or uneven reading over the network) are eased in, real skips and pauses jump */
+    const pause = !!j.pause;
+    if (mp && !pause && !mp.pause) { const pred = mp.t + (now - mp.at) / 1000, err = j.t - pred;
+      mp = Math.abs(err) < 0.5 ? {t:pred + err * 0.08, pause, at:now} : {t:j.t, pause, at:now}; }
+    else mp = {t:j.t, pause, at:now};
+    if (mpvOn) $('mpvst').textContent = j.note ? j.note : (!liveOn && objs.length && j.t - mpvOffset() > dur + 0.5) ? pn + ' is past the end of the Atmos data' : (j.pause ? 'Following ' + pn + ' (paused)' : 'Following ' + pn + ' (playing)');
   } catch (e) { $('mpvst').textContent = 'Lost the connection to the helper'; }
 }
 function mpvStart() { mpvOn = true; clearInterval(mpvTimer); mpvTimer = setInterval(mpvPoll, 100); mpvPoll(); }
@@ -440,6 +453,7 @@ if (location.protocol.startsWith('http')) fetch('/time', {cache:'no-store'}).the
   /* the helper may already have the Atmos files: load them without any dragging */
   try {
     const info = await (await fetch('/info', {cache:'no-store'})).json();
+    if (info.player) { pn = info.player; $('plnm').textContent = pn; }
     if (info.offset) $('moff').value = info.offset;
     if (info.hasMeta) {
       const text = await (await fetch('/meta', {cache:'no-store'})).text();
@@ -447,24 +461,94 @@ if (location.protocol.startsWith('http')) fetch('/time', {cache:'no-store'}).the
       if (info.hasAudio) { try { const r = await fetch('/audiohead', {cache:'no-store'}); len = cafFromBuf(await r.arrayBuffer(), +r.headers.get('X-File-Size')); } catch (e) {} }
       load(text, len ? Math.round(len) : 0);
       if (info.hasLevels) { try { lv = parseLevels(await (await fetch('/levels', {cache:'no-store'})).text()); if (!levelsUsable()) lv = null; } catch (e) { lv = null; } }
-      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run "1 - Make Atmos Files" on the movie again to make it.'; }
+      if (objs.length) { $('src').textContent = info.name.replace(/\.atmos\.metadata$/, ''); if (!lv) $('msg').textContent = 'No levels file found, so the bars show each speaker\'s share instead of loudness. Run "3a - Make Atmos files" on the movie again to make it.'; }
       if (info.hasPlayer && objs.length) {
         $('pbw').style.display = '';
         const pb = $('pb'); let pbWait = 0;
         pb.oninput = () => { $('pbv').textContent = pb.value + '%'; clearTimeout(pbWait); pbWait = setTimeout(() => { fetch('/mode?v=' + pb.value, {cache:'no-store'}).catch(() => {}); }, 60); };
         $('pbh').style.display = '';
       } else if (info.playerNote && objs.length) { $('pbn').textContent = info.playerNote; $('pbn').style.display = ''; }
-    } else { $('msg').textContent = 'No Atmos data found for this movie. Run "1 - Make Atmos Files" on the movie first, then drag the movie and its new data folder onto "2 - Start viewer".'; 
+    } else if (info.live) { liveStart(info);
+    } else { $('msg').textContent = 'No Atmos data found for this movie. Watch it with "1 - Watch live with mpv", or run "3a - Make Atmos files" on it first and then drag the movie and its new data folder onto "3b - Watch with receiver sound in mpv".'; 
     }
   } catch (e) {}
 }).catch(() => {});
+/* ---------- live mode: the helper reads the movie a short piece at a time; join the pieces into one stretch ---------- */
+let liveOn = false, liveVer = -1, liveBusy = false, liveCache = new Map(), liveJob = null, liveLen = 0, liveMovie = null;
+function liveStart(info) {
+  liveOn = true; $('src').textContent = info.name.replace(/\.atmos\.metadata$/, '');
+  $('msg').textContent = 'Live: the objects are read straight from the movie while it plays, about a minute ahead (the buffer). After you skip, it buffers again for a few seconds.';
+  $('rnglbl').textContent = 'Buffered'; $('seek').style.display = 'none'; $('lbuf').style.display = '';
+  setInterval(livePoll, 500); livePoll();
+}
+async function livePoll() {
+  if (liveBusy) return; liveBusy = true;
+  try {
+    const j = await (await fetch('/live', {cache:'no-store'})).json(); liveJob = j.busy ? j.jobStart : null; if (j.len > 0) liveLen = j.len; liveStatus(j);
+    if (j.movie != null) { if (liveMovie != null && j.movie !== liveMovie) { location.reload(); return; } liveMovie = j.movie; }
+    if (j.ver !== liveVer && j.chunks.length) {
+      for (const c of j.chunks) if (!liveCache.has(c.id)) {
+        const text = await (await fetch('/chunk?id=' + c.id, {cache:'no-store'})).text(); let r = null, l = null;
+        try { r = parse(text); } catch (e) {}
+        if (c.lv) { try { l = parseLevels(await (await fetch('/chunklevels?id=' + c.id, {cache:'no-store'})).text()); } catch (e) {} }
+        liveCache.set(c.id, {start:c.start, end:c.end, r, l});
+      }
+      const keep = new Set(j.chunks.map(c => c.id)); for (const id of [...liveCache.keys()]) if (!keep.has(id)) liveCache.delete(id);
+      liveMerge(j.chunks.map(c => liveCache.get(c.id)));
+      liveVer = j.ver;
+    } else if (!j.chunks.length) liveVer = j.ver;
+  } catch (e) {}
+  liveBusy = false;
+}
+/* tell the viewer what is going on with the buffer, and what to do on a slow (Wi-Fi) connection */
+function liveStatus(j) {
+  const el = $('lstat'), goal = j.goal || 45, end = j.chunks.length ? j.chunks[j.chunks.length - 1].end : null;
+  const now = mp ? mp.t + (mp.pause ? 0 : (performance.now() - mp.at) / 1000) : null;
+  let txt = '', warn = false;
+  if (end == null || now == null || now < j.chunks[0].start - 1 || now > end + 1) txt = 'Please wait: reading this part of the movie. This takes a few seconds, longer over Wi-Fi.';
+  else { const ahead = Math.max(0, Math.round(end - now));
+    if (mp.pause) txt = ahead >= goal - 3 ? 'Buffer full: press play.' : 'Filling the buffer: ' + ahead + ' of ' + goal + ' s. On Wi-Fi, keep the movie paused until it is full.';
+    else if (ahead < 15 && j.busy) { txt = 'Low buffer: on Wi-Fi, pause the movie for a minute to let it fill.'; warn = true; } }
+  el.textContent = txt; el.style.display = txt ? '' : 'none';
+  el.style.color = warn ? '#fff' : ''; el.style.background = warn ? '#c0392b' : 'var(--zone)';
+}
+function liveMerge(list) {
+  const ws = list[0].start, we = list[list.length - 1].end, by = new Map(), ids = new Set(), lvM = {dt:0.1, n:0, c:0, d:[]}; let prevEnd = -Infinity, rate = 48000, lvAny = false;
+  for (const c of list) {
+    if (c.r) { rate = c.r.rate; c.r.allIds.forEach(i => ids.add(i));
+      for (const o of c.r.list) { let m = by.get(o.id); if (!m) by.set(o.id, m = {id:o.id, snaps:[], cur:{a:false, p:[0,0,0]}, hasPos:true});
+        for (const s of o.snaps) { const ta = s.t + c.start; if (ta < prevEnd) continue;
+          /* a piece decoded on its own may not repeat an object's position or on/off state at its start: keep the last known one */
+          const pv = m.snaps[m.snaps.length - 1];
+          m.snaps.push({t:ta - ws, a:(s.np && !pv) ? false : (s.na && pv) ? pv.a : s.a, p:(s.np && pv) ? pv.p : s.p}); } } }
+    c._from = prevEnd;
+    prevEnd = c.end;
+  }
+  /* loudness: each piece numbers its channels by its own list of IDs, so place them by ID */
+  const idsAll = [...ids].sort((a, b) => a - b);
+  for (const c of list) if (c.l && c.r) {
+    const base = Math.round((c.start - ws) / 0.1), from = Math.ceil((c._from - ws) / 0.1);
+    c.l.d.forEach((arr, ch) => { const gi = idsAll.indexOf(c.r.allIds[ch]); if (!arr || gi < 0) return;
+      const d = (lvM.d[gi] = lvM.d[gi] || []); arr.forEach((v, k) => { const i = base + k; if (i >= 0 && i >= from) d[i] = v; }); });
+    lvM.n = Math.max(lvM.n, base + c.l.n); lvAny = true;
+  }
+  lvM.c = idsAll.length;
+  const L = [...by.values()].filter(o => o.snaps.length).sort((a, b) => a.id - b.id);
+  L.forEach(o => { o.firstActive = (o.snaps.find(s => s.a) || o.snaps[0]).t; });
+  if (!L.length) return;
+  const keepSel = sel ? sel.id : null;
+  objs = L; sr = rate; allIds = [...ids].sort((a, b) => a - b); bedIds = allIds.filter(id => !by.has(id)); lv = lvAny ? lvM : null; if (!levelsUsable()) lv = null;
+  dur = Math.max(1, we - ws); $('moff').value = String(ws); $('len').value = fmtL(dur);
+  sel = keepSel != null ? (objs.find(o => o.id === keepSel) || null) : null;
+  buildTable(); buildLanes(); draw();
+}
 function tick(now) {
   if (mpvOn && mp && objs.length) {
     const raw = mp.t + (mp.pause ? 0 : (now - mp.at)/1000) - mpvOffset(); T = cl(raw, 0, dur);
     const o0 = parseL($('moff').value) || 0, hm = t => { t = Math.round(t); return Math.floor(t/3600) + ':' + String(Math.floor(t%3600/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); };
     const oor = $('oor'), out = raw < -0.3 || raw > dur + 0.3;
     oor.style.display = out ? '' : 'none';
-    if (out) oor.textContent = 'OUT OF RANGE: skip the movie to ' + hm(o0) + ' - ' + hm(o0 + dur);
+    if (out) oor.textContent = liveOn ? 'Buffering...' : 'OUT OF RANGE: skip the movie to ' + hm(o0) + ' - ' + hm(o0 + dur);
     draw();
   } else if ($('oor')) $('oor').style.display = 'none';
   requestAnimationFrame(tick);
@@ -479,6 +563,6 @@ $('theme').onclick = () => { const r = document.documentElement, d = (r.dataset.
 addEventListener('resize', () => { if (objs.length) { buildLanes(); draw(); } });
 requestAnimationFrame(tick);
 window._v = {load, at, get objs() { return objs; }, setT: t => { T = t; draw(); }};
-if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with "2 - Start viewer": drag your movie and its data folder onto it.';
+if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with one of the start files: "1 - Watch live with mpv", "2 - Watch live with Kodi" or "3b - Watch with receiver sound in mpv".';
 }
 </script></body></html>
