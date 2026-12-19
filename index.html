@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Atmos Room Object Viewer</title>
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b}
+:root{--updark:color-mix(in srgb, var(--up) 62%, #000);color-scheme:light dark;--bg:#fff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b}
 @media (prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#e8ecff;--mute:#9aa3c7;--zone:#111831;--line:#2b3662;--floor:#7391ff;--up:#ff8552}}
 :root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0a0d18;--ink:#e8ecff;--mute:#9aa3c7;--zone:#111831;--line:#2b3662;--floor:#7391ff;--up:#ff8552}
@@ -36,7 +36,7 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 .sh i b{display:block;height:100%}
 .sh span{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
 .err{color:#c0221a;font-weight:600}
-.mgrid{display:grid;gap:14px;grid-template-columns:1fr}@media (min-width:1100px){.mgrid{grid-template-columns:5fr 7fr 8fr}}.mrow{min-width:0}.mt{font:600 15px Inter,sans-serif;color:var(--mute)}.mrow svg{height:260px}
+.mgrid{display:grid;gap:14px;grid-template-columns:1fr}@media (min-width:1100px){.mgrid{grid-template-columns:5fr 7fr 8fr}}.mrow{min-width:0}.sw{position:relative;display:inline-block;width:42px;height:22px}.sw input{opacity:0;width:0;height:0}.sw span{position:absolute;inset:0;border-radius:11px;background:var(--line);cursor:pointer;transition:.2s}.sw span:before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:var(--ink);transition:.2s}.sw input:checked+span{background:var(--floor)}.sw input:checked+span:before{transform:translateX(20px)}.mt{font:600 15px Inter,sans-serif;color:var(--mute)}.mrow svg{height:260px}
 .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:12px 0 0}.il{font:600 12px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}.iv{font:600 16px Inter,sans-serif;margin-top:4px;word-break:break-word}
 .credit{font-size:13px;color:var(--mute);margin-top:16px}
 </style></head><body><main>
@@ -76,14 +76,27 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
  <button id="theme" type="button">Light/Dark</button>
  <button id="labels" type="button" aria-pressed="false">Labels</button>
 </div>
-<div class="card" id="d3card" style="margin-bottom:12px"><h2>3D room</h2><svg id="d3" style="height:min(620px,70vh);touch-action:none;cursor:grab"></svg>
+<div id="roomwrap" style="position:relative">
+<div id="hbar" style="position:absolute;z-index:2;left:12px;top:34px;bottom:70px;display:flex;flex-direction:column;gap:4px;pointer-events:none;font-size:14px">
+ <div style="display:flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:3px;background:var(--up)"></i><span>Heights right now: <b id="hnow">-</b> of the sound</span></div>
+ <div style="display:flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:3px;background:var(--updark)"></i><span>In what you have watched: <b id="htot">-</b></span></div>
+ <div style="display:flex;align-items:center;gap:8px"><i style="width:18px;height:18px;border-radius:3px;background:var(--floor)"></i><span style="color:var(--mute)">Ear level</span></div>
+ <div style="flex:1;display:flex;gap:2px;margin:8px 0 0 4px;min-height:80px">
+  <div style="position:relative;width:12px;border-radius:3px;overflow:hidden;background:var(--floor)"><div id="hbN" style="position:absolute;left:0;right:0;top:0;height:0;background:var(--up);transition:height .15s"></div></div>
+  <div style="position:relative;width:4px;border-radius:2px;overflow:hidden"><div id="hbT" style="position:absolute;left:0;right:0;top:0;height:0;background:var(--updark)"></div></div>
+ </div>
+</div>
+<div class="card" id="d3card" style="margin-bottom:12px"><h2 style="text-align:right">3D room</h2><svg id="d3" style="height:min(620px,70vh);touch-action:none;cursor:grab"></svg>
 <p class="hint" style="margin:8px 0 0;font-size:13px;opacity:.8"><b>Drag</b> to turn the room. <b>Hold Ctrl</b> and drag with the left mouse button to move the room around (it can only move a little). <b>Hold Ctrl</b> and turn the mouse wheel to zoom in and out. <b>Double-click</b> to put everything back.</p></div>
 <div class="grid" id="flat" style="display:none">
- <div class="card"><h2>Top view (front at top)</h2><svg id="top"></svg></div>
+ <div class="card"><h2 style="text-align:right">Top view (front at top)</h2><svg id="top"></svg></div>
  <div class="card"><h2>Side view (front at left)</h2><svg id="side"></svg></div>
 </div>
+</div>
 <div class="card" style="margin-top:12px"><h2 id="ctitle">Share of the total sound that each speaker plays (all active objects added together; each layout adds up to 100%)</h2>
- <div class="mgrid">
+ <div style="display:flex;align-items:center;gap:10px;margin:4px 0 8px;font-size:14px"><span>5.1.2 · 7.1.4 · 7.1.6</span>
+ <label class="sw" title="Switch which layouts the level bars show"><input type="checkbox" id="msw"><span></span></label><span>5.1.4 · 9.1.6</span></div>
+ <div class="mgrid" id="mgrid">
  <div class="mrow"><div class="mt">5.1.2</div><svg id="m0"></svg></div>
  <div class="mrow"><div class="mt">7.1.4</div><svg id="m1"></svg></div>
  <div class="mrow"><div class="mt">7.1.6</div><svg id="m2"></svg></div></div>
@@ -99,23 +112,27 @@ tr.sel{background:var(--zone)}  tr.off{opacity:.45}
 {
 const $ = id => document.getElementById(id);
 const cl = (v,a,b) => Math.min(b, Math.max(a, v)), c01 = v => cl(v,0,1);
-const K = 155/160, YT = 80/155;
+const K = 155/160, YT = 80/155, WY = 0.5;
 const PAIRS = [
   {k:'F',l:'Lfh',r:'Rfh',y:1},{k:'T',l:'Ltf',r:'Rtf',y:YT},{k:'M',l:'Ltm',r:'Rtm',y:0},{k:'R',l:'Ltr',r:'Rtr',y:-YT},{k:'H',l:'Lrh',r:'Rrh',y:-1}];
 const PRESETS = [['5.1',5,''],['5.1.2',5,'M'],['5.1.4 heights',5,'FH'],['5.1.4 tops',5,'TR'],['5.1.6',5,'TMR'],
-  ['7.1',7,''],['7.1.2',7,'M'],['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR'],['7.1.6 heights',7,'FMH']];
+  ['7.1',7,''],['7.1.2',7,'M'],['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR'],['7.1.6 heights',7,'FMH'],
+  ['9.1',9,''],['9.1.2',9,'M'],['9.1.4 heights',9,'FH'],['9.1.4 tops',9,'TR'],['9.1.6',9,'TMR'],['9.1.6 heights',9,'FMH']];
 const s2 = p => Math.sin(Math.PI*c01(p)/2)**2, c2 = p => Math.cos(Math.PI*c01(p)/2)**2;
 const q = (v,n) => Math.ceil(v*n-0.5)/n;
 /* the verified panning function of the Atmos Room Panner (no faux panner here) */
 function pan(st) {
-  const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor === 7;
+  const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor >= 7, f9 = st.floor === 9;
   const act = PAIRS.filter(p => st.pairs[p.k]);
   const up = act.length ? s2(Z) : 0, down = 1-up, g = {};
-  const front = Y > 0 ? s2(Y) : 0, rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1-front-rear;
+  /* 9.1: the wides sit halfway between the fronts (y 1) and the sides (y 0). Estimated: the measured rules cover 5.1 and 7.1 floors only */
+  const front = Y > 0 ? (f9 ? (Y > WY ? s2((Y-WY)/(1-WY)) : 0) : s2(Y)) : 0, wide = f9 && Y > 0 ? (Y > WY ? 1 - front : s2(Y/WY)) : 0;
+  const rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1-front-wide-rear;
   const lf = X <= 0 ? c2(X+1) : 0, rf = X >= 0 ? s2(X) : 0, lw = c2((X+1)/2);
   g.L = down*front*lf; g.C = down*front*(1-lf-rf); g.R = down*front*rf;
   g.Ls = down*side*lw; g.Rs = down*side*(1-lw);
   if (f7) { g.Lrs = down*rear*lw; g.Rrs = down*rear*(1-lw); }
+  if (f9) { g.Lw = down*wide*lw; g.Rw = down*wide*(1-lw); }
   const lt = c2(cl(X*K,-0.5,0.5)+0.5), share = {};
   act.forEach(p => share[p.k] = 0);
   if (act.length) {
@@ -183,6 +200,8 @@ PRESETS.forEach((p,i) => $('lay').insertAdjacentHTML('beforeend', `<option value
 $('bs').onchange = () => { ballK = +$('bs').value; draw(); };
 $('lay').value = layIdx;
 $('lay').onchange = () => { layIdx = +$('lay').value; draw(); };
+$('msw').onchange = () => setMeters($('msw').checked ? 1 : 0);
+addEventListener('resize', () => setMeters(mset));
 
 const fmtL = t => { t = Math.round(t); const h = Math.floor(t/3600), m = Math.floor(t%3600/60), s = t%60; return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
 const parseL = v => { const p = String(v).trim().split(':').map(Number); if (!p.length || p.some(x => !isFinite(x))) return 0; return p.reduce((a,x) => a*60 + x, 0); };
@@ -217,24 +236,37 @@ addEventListener('drop', e => e.preventDefault());
 function viewBox(s) { const W = s.clientWidth, H = s.clientHeight; s.setAttribute('viewBox', `0 0 ${W} ${H}`); return [W,H]; }
 /* ceiling speaker names: front height, top front, top middle, top rear, rear height (left, right) */
 const UPN = {F:['FHL','FHR'], T:['TFL','TFR'], M:['TML','TMR'], R:['TRL','TRR'], H:['RHL','RHR']};
-const SPK_ALL = [['L',-1,1],['C',0,1],['R',1,1],['Ls',-1,0],['Rs',1,0],['Lrs',-1,-1],['Rrs',1,-1]];
-const spk = () => PRESETS[layIdx][1] === 7 ? SPK_ALL : SPK_ALL.filter(a => a[0] !== 'Lrs' && a[0] !== 'Rrs');
+const SPK_ALL = [['L',-1,1],['C',0,1],['R',1,1],['Lw',-1,WY],['Rw',1,WY],['Ls',-1,0],['Rs',1,0],['Lrs',-1,-1],['Rrs',1,-1]];
+const floorSet = li => { const f = PRESETS[li][1]; return ['L','C','R','Lw','Rw','Ls','Rs','Lrs','Rrs'].filter(k => (k !== 'Lw' && k !== 'Rw' || f === 9) && (k !== 'Lrs' && k !== 'Rrs' || f >= 7)); };
+const spk = () => SPK_ALL.filter(a => floorSet(layIdx).includes(a[0]));
 /* a trail that fades out toward its tail: a few short line pieces, each a little fainter than the next */
+/* the trail points of one object, with a break (null) wherever it jumps far (half the room or more in one step) */
+const TELEPORT = 1.0;
+function trailPts(o, map) {
+  const pts = []; let pr = null;
+  for (let k = trailK; k >= 0; k--) {
+    const s = at(o, T-k*trailStep);
+    if (!s.a) continue;
+    if (pr && Math.hypot(s.p[0]-pr[0], s.p[1]-pr[1], s.p[2]-pr[2]) > TELEPORT) pts.push(null);
+    pts.push(map(s.p)); pr = s.p;
+  }
+  return pts;
+}
 function trailSvg(pts, color, op, width, cap) {
   let h = '';
-  for (let i = 1; i < pts.length; i++) h += `<line x1="${pts[i-1][0].toFixed(1)}" y1="${pts[i-1][1].toFixed(1)}" x2="${pts[i][0].toFixed(1)}" y2="${pts[i][1].toFixed(1)}" stroke="${color}" stroke-opacity="${(op * i / (pts.length - 1)).toFixed(2)}" stroke-width="${width}"${cap ? ' stroke-linecap="round"' : ''}/>`;
+  for (let i = 1; i < pts.length; i++) if (pts[i-1] && pts[i]) h += `<line x1="${pts[i-1][0].toFixed(1)}" y1="${pts[i-1][1].toFixed(1)}" x2="${pts[i][0].toFixed(1)}" y2="${pts[i][1].toFixed(1)}" stroke="${color}" stroke-opacity="${(op * i / (pts.length - 1)).toFixed(2)}" stroke-width="${width}"${cap ? ' stroke-linecap="round"' : ''}/>`;
   return h;
 }
 function drawTop() {
   const [W,H] = viewBox(topSvg); if (!W) return;
   const py = 34, bh = H-2*py, bw = Math.min(bh*0.82, W-100), ox = (W-bw)/2, X = x => ox + (x+1)/2*bw, Y = y => py + (1-y)/2*bh;
   let h = `<rect x="${X(-1)}" y="${Y(1)}" width="${X(1)-X(-1)}" height="${Y(-1)-Y(1)}" fill="var(--zone)" stroke="var(--line)" stroke-width="2"/>`;
-  spk().forEach(([n,x,y]) => h += `<circle cx="${X(x)}" cy="${Y(y)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/><text x="${X(x)}" y="${Y(y)+(y>0?-12:y<0?20:-12)}" text-anchor="middle">${n}</text>`);
+  spk().forEach(([n,x,y]) => h += glowSvg(X(x), Y(y), 6, n, 'var(--floor)') + `<circle cx="${X(x)}" cy="${Y(y)}" r="6" ${spkFill(n, 'var(--floor)')} stroke="var(--floor)" stroke-width="2"/><text x="${X(x)}" y="${Y(y)+(y>0?-12:y<0?20:-12)}" text-anchor="middle">${n}</text>`);
   const act = actPairs();
-  act.forEach(p => [-YT,YT].forEach((sx, i) => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/><text x="${X(sx)}" y="${Y(p.y)-11}" text-anchor="middle">${UPN[p.k][i]}</text>`));
+  act.forEach(p => [-YT,YT].forEach((sx, i) => { const k = i ? p.r : p.l; h += glowSvg(X(sx), Y(p.y), 5, k, 'var(--up)') + `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="5" ${spkFill(k, 'var(--up)')} stroke="var(--up)" stroke-width="2"/><text x="${X(sx)}" y="${Y(p.y)-11}" text-anchor="middle">${UPN[p.k][i]}</text>`; }));
   objs.forEach(o => {
     const c = colorOf(o);
-    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const s = at(o, T-k*trailStep); if (s.a) pts.push([X(s.p[0]), Y(s.p[1])]); } h += trailSvg(pts, c, .45, 3, false); }
+    if (trailK) h += trailSvg(trailPts(o, p => [X(p[0]), Y(p[1])]), c, .45, 3, false);
     const s = at(o, T); if (!s.a) return;
     const r = (5 + 6*s.p[2])*ballK;
     h += `<circle cx="${X(s.p[0])}" cy="${Y(s.p[1])}" r="${r}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
@@ -247,12 +279,12 @@ function drawSide() {
   const [W,H] = viewBox(sideSvg); if (!W) return;
   const bw = W-100, bh = Math.min(bw/2.4, H-80), ox = 50, oy = (H-bh)/2, Yx = y => ox + (1-y)/2*bw, Zy = z => oy + bh - z*bh;
   let h = `<rect x="${Yx(1)}" y="${Zy(1)}" width="${Yx(-1)-Yx(1)}" height="${Zy(0)-Zy(1)}" fill="var(--zone)" stroke="var(--line)" stroke-width="2"/>`;
-  (PRESETS[layIdx][1] === 7 ? [1,0,-1] : [1,0]).forEach(y => h += `<circle cx="${Yx(y)}" cy="${Zy(0)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/>`);
+  (PRESETS[layIdx][1] === 9 ? [1,WY,0,-1] : PRESETS[layIdx][1] === 7 ? [1,0,-1] : [1,0]).forEach(y => h += `<circle cx="${Yx(y)}" cy="${Zy(0)}" r="6" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/>`);
   actPairs().forEach(p => h += `<circle cx="${Yx(p.y)}" cy="${Zy(1)}" r="6" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/><text x="${Yx(p.y)}" y="${Zy(1)-11}" text-anchor="middle">${UPN[p.k][0]}/${UPN[p.k][1].slice(-1)}</text>`);
   h += `<text x="${Yx(1)}" y="${oy+bh+26}" text-anchor="middle">front</text><text x="${Yx(-1)}" y="${oy+bh+26}" text-anchor="middle">back</text><text x="${ox-10}" y="${Zy(1)+4}" text-anchor="end">ceiling</text><text x="${ox-10}" y="${Zy(0)+4}" text-anchor="end">ear</text>`;
   objs.forEach(o => {
     const c = colorOf(o);
-    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const s = at(o, T-k*trailStep); if (s.a) pts.push([Yx(s.p[1]), Zy(s.p[2])]); } h += trailSvg(pts, c, .45, 3, false); }
+    if (trailK) h += trailSvg(trailPts(o, p => [Yx(p[1]), Zy(p[2])]), c, .45, 3, false);
     const s = at(o, T); if (!s.a) return;
     h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${8*ballK}" fill="${c}" stroke="var(--bg)" stroke-width="2"/>`;
     if (o === sel) h += `<circle cx="${Yx(s.p[1])}" cy="${Zy(s.p[2])}" r="${13*ballK}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
@@ -286,13 +318,13 @@ function draw3D() {
   h += poly([P(-0.55,1,0.12),P(0.55,1,0.12),P(0.55,1,0.78),P(-0.55,1,0.78)], 'fill="var(--bg)" fill-opacity=".85" stroke="var(--floor)" stroke-width="2.5"');
   [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(([a,b]) => h += ln(c[a], c[b], 'stroke="var(--line)" stroke-width="1.5"'));
   const sp = P(0,1,0.82); h += `<text x="${sp.x}" y="${sp.y-6}" text-anchor="middle">screen</text>`;
-  spk().forEach(([n,x,y]) => { const p = P(x,y,0), r = Math.max(3, 0.035*p.k); h += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="var(--bg)" stroke="var(--floor)" stroke-width="2"/><text x="${p.x}" y="${p.y+r+12}" text-anchor="middle">${n}</text>`; });
-  actPairs().forEach(pr => [-YT,YT].forEach((sx, i) => { const p = P(sx,pr.y,1), r = Math.max(3, 0.03*p.k); h += `<rect x="${p.x-r}" y="${p.y-r}" width="${2*r}" height="${2*r}" fill="var(--bg)" stroke="var(--up)" stroke-width="2"/><text x="${p.x}" y="${p.y-r-5}" text-anchor="middle">${UPN[pr.k][i]}</text>`; }));
+  spk().forEach(([n,x,y]) => { const p = P(x,y,0), r = Math.max(3, 0.035*p.k); h += glowSvg(p.x, p.y, r, n, 'var(--floor)') + `<circle cx="${p.x}" cy="${p.y}" r="${r}" ${spkFill(n, 'var(--floor)')} stroke="var(--floor)" stroke-width="2"/><text x="${p.x}" y="${p.y+r+12}" text-anchor="middle">${n}</text>`; });
+  actPairs().forEach(pr => [-YT,YT].forEach((sx, i) => { const p = P(sx,pr.y,1), r = Math.max(3, 0.03*p.k), k = i ? pr.r : pr.l; h += glowSvg(p.x, p.y, r, k, 'var(--up)') + `<rect x="${p.x-r}" y="${p.y-r}" width="${2*r}" height="${2*r}" ${spkFill(k, 'var(--up)')} stroke="var(--up)" stroke-width="2"/><text x="${p.x}" y="${p.y-r-5}" text-anchor="middle">${UPN[pr.k][i]}</text>`; }));
   const items = [];
   objs.forEach(o => {
     const s = at(o, T); if (!s.a) return;
     const col = colorOf(o);
-    if (trailK) { const pts = []; for (let k = trailK; k >= 0; k--) { const t = at(o, T-k*trailStep); if (t.a) { const q = P(t.p[0], t.p[1], t.p[2]); pts.push([q.x, q.y]); } } h += trailSvg(pts, col, .6, 3, true); }
+    if (trailK) h += trailSvg(trailPts(o, p => { const q = P(p[0], p[1], p[2]); return [q.x, q.y]; }), col, .6, 3, true);
     const b = P(s.p[0], s.p[1], s.p[2]), fl = P(s.p[0], s.p[1], 0);
     h += ln(b, fl, `stroke="${col}" stroke-opacity=".5" stroke-dasharray="3 4"`) + `<ellipse cx="${fl.x}" cy="${fl.y}" rx="${0.05*fl.k}" ry="${0.02*fl.k}" fill="${col}" fill-opacity=".45"/>`;
     items.push({o, b, col});
@@ -324,7 +356,15 @@ function actPairs(li = layIdx) {
 }
 function stFor(p, li = layIdx) { const pairs = {}; actPairs(li).forEach(a => pairs[a.k] = true); return {x:p[0], y:p[1], z:p[2], floor:PRESETS[li][1], pairs, trims}; }
 /* ---------- combined speaker use: level bars for three layouts ---------- */
-const METERS = ['5.1.2', '7.1.4 tops', '7.1.6'];
+const METER_SETS = [['5.1.2', '7.1.4 tops', '7.1.6'], ['5.1.4 tops', '9.1.6']];
+let mset = 0; try { mset = +localStorage.getItem('aro-mset') === 1 ? 1 : 0; } catch (e) {}
+let METERS = METER_SETS[mset];
+function setMeters(i) {
+  mset = i; METERS = METER_SETS[i]; try { localStorage.setItem('aro-mset', i); } catch (e) {}
+  METER_SETS[0].forEach((_, mi) => { const r = $('m' + mi).parentNode; r.style.display = METERS[mi] ? '' : 'none'; if (METERS[mi]) r.querySelector('.mt').textContent = METERS[mi].replace(' tops', ''); });
+  $('mgrid').style.gridTemplateColumns = innerWidth >= 1100 ? (i ? '6fr 11fr' : '5fr 7fr 8fr') : '';
+  $('msw').checked = !!i; drawContrib();
+}
 /* ---- real loudness: one RMS value per channel every 100 ms, measured by ffmpeg from the .atmos.audio file ---- */
 function parseLevels(text) {
   const chans = [], frames = []; let fr = -1, maxc = 0;
@@ -338,6 +378,30 @@ function parseLevels(text) {
 const levelAt = (ch, t) => { if (!lv || !lv.d[ch]) return -120; const v = lv.d[ch][Math.floor(t / lv.dt)]; return v === undefined ? -120 : v; };
 const BEDSPK = {0:'L', 1:'R', 2:'C', 3:'LFE', 4:'Ls', 5:'Rs', 6:'Lrs', 7:'Rrs', 8:'Ltm', 9:'Rtm'};
 function levelsUsable() { return !!(lv && lv.c >= allIds.length && allIds.length); }
+/* what each speaker of layout li plays right now: power per speaker (measured loudness, or a share without it) */
+function layoutPowers(li, lvl) {
+    const floor = floorSet(li);
+  const ups = actPairs(li).flatMap(p => [p.l, p.r]), has = k => floor.includes(k) || ups.includes(k);
+  const tot = {}; let sum = 0, lfe = 0;
+  const add = (k, p) => { tot[k] = (tot[k] || 0) + p; };
+  objs.forEach(o => {
+    const s = at(o, T); if (!s.a) return;
+    const p = lvl ? Math.pow(10, levelAt(allIds.indexOf(o.id), T) / 10) : 1;
+    const g = pan(stFor(s.p, li)); for (const k in g) { add(k, p * g[k]); sum += p * g[k]; }
+  });
+  if (lvl) bedIds.forEach(id => {
+    const p = Math.pow(10, levelAt(allIds.indexOf(id), T) / 10), nm = BEDSPK[id];
+    if (!nm || p <= 0) return;
+    if (nm === 'LFE') { lfe += p; return; }
+    const side = nm.startsWith('L') ? 'L' : 'R';
+    if (nm === 'Lrs' || nm === 'Rrs') add(has(nm) ? nm : (side === 'L' ? 'Ls' : 'Rs'), p);
+    else if (nm === 'Ltm' || nm === 'Rtm') {
+      if (has(nm)) add(nm, p);
+      else { const alt = side === 'L' ? [['Ltf','Ltr'],['Lfh','Lrh']] : [['Rtf','Rtr'],['Rfh','Rrh']], pr = alt.find(a => a.every(has)); if (pr) pr.forEach(k => add(k, p/2)); else add(side === 'L' ? 'Ls' : 'Rs', p); }
+    } else add(nm, p);
+  });
+  return {tot, lfe, sum, floor, ups};
+}
 function drawContrib() {
   let n = 0; objs.forEach(o => { if (at(o, T).a) n++; });
   const lvl = levelsUsable();
@@ -346,26 +410,7 @@ function drawContrib() {
     : (n ? n + ' active object' + (n > 1 ? 's' : '') + ', each counted equally (no loudness file was loaded, so this is only a share). The top of a bar is 100% of the total. The fixed bed channels and the LFE are not included.' : 'No active objects at this moment.');
   METERS.forEach((name, mi) => {
     const li = PRESETS.findIndex(p => p[0] === name), svg = $('m' + mi), [W,H] = viewBox(svg); if (!W || li < 0) return;
-    const floor = ['L','C','R','Ls','Rs','Lrs','Rrs'].filter(k => PRESETS[li][1] === 7 || (k !== 'Lrs' && k !== 'Rrs'));
-    const ups = actPairs(li).flatMap(p => [p.l, p.r]), has = k => floor.includes(k) || ups.includes(k);
-    const tot = {}; let sum = 0, lfe = 0;
-    const add = (k, p) => { tot[k] = (tot[k] || 0) + p; };
-    objs.forEach(o => {
-      const s = at(o, T); if (!s.a) return;
-      const p = lvl ? Math.pow(10, levelAt(allIds.indexOf(o.id), T) / 10) : 1;
-      const g = pan(stFor(s.p, li)); for (const k in g) { add(k, p * g[k]); sum += p * g[k]; }
-    });
-    if (lvl) bedIds.forEach(id => {
-      const p = Math.pow(10, levelAt(allIds.indexOf(id), T) / 10), nm = BEDSPK[id];
-      if (!nm || p <= 0) return;
-      if (nm === 'LFE') { lfe += p; return; }
-      const side = nm.startsWith('L') ? 'L' : 'R';
-      if (nm === 'Lrs' || nm === 'Rrs') add(has(nm) ? nm : (side === 'L' ? 'Ls' : 'Rs'), p);
-      else if (nm === 'Ltm' || nm === 'Rtm') {
-        if (has(nm)) add(nm, p);
-        else { const alt = side === 'L' ? [['Ltf','Ltr'],['Lfh','Lrh']] : [['Rtf','Rtr'],['Rfh','Rrh']], pr = alt.find(a => a.every(has)); if (pr) pr.forEach(k => add(k, p/2)); else add(side === 'L' ? 'Ls' : 'Rs', p); }
-      } else add(nm, p);
-    });
+    const {tot, lfe, sum, floor, ups} = layoutPowers(li, lvl);
     const list = floor.map(k => ({k, up:false})).concat(ups.map(k => ({k, up:true})));
     if (lvl && bedIds.some(id => BEDSPK[id] === 'LFE')) list.push({k:'LFE', up:false, lfe:true});
     const top = 18, bot = 22, hh = H - top - bot, gap = 4, bw = Math.min(46, (W - gap*(list.length+1))/list.length), x0 = (W - list.length*(bw+gap) + gap)/2;
@@ -390,9 +435,9 @@ function drawShares() {
   if (!sel || !$('shares')) return;
   const s = at(sel, T); $('selname').textContent = `Object ${sel.id}` + (s.a ? `  (${s.p.map(v => v.toFixed(2)).join(', ')})` : '  (not active)');
   if (!s.a) { $('shares').innerHTML = '<span style="color:var(--mute)">Not active at this moment.</span>'; return; }
-  const g = pan(stFor(s.p)), floorN = ['L','C','R','Ls','Rs','Lrs','Rrs'].filter(n => n in g), upN = actPairs().flatMap(p => [p.l,p.r]);
+  const g = pan(stFor(s.p)), floorN = ['L','C','R','Lw','Rw','Ls','Rs','Lrs','Rrs'].filter(n => n in g), upN = actPairs().flatMap(p => [p.l,p.r]);
   const row = (n, up) => { const v = g[n] || 0; return `<div class="sh"><span style="min-width:30px;text-align:left;color:var(--mute)">${n}</span><i><b style="width:${(v*100).toFixed(1)}%;background:var(${up?'--up':'--floor'})"></b></i><span>${v < 0.0005 ? '' : (v*100).toFixed(v < 0.1 ? 1 : 0)+'%'}</span></div>`; };
-  const note = PRESETS[layIdx][3] ? '<div style="grid-column:1/-1;color:var(--mute);font-size:12px">The wide speakers (Lw/Rw) of a 9.1 layout are not modelled here; the shares shown are those of 7.1.6.</div>' : '';
+  const note = PRESETS[layIdx][1] === 9 ? '<div style="grid-column:1/-1;color:var(--mute);font-size:12px">The wide speakers (Lw/Rw) are an estimate: the measured panning rules cover 5.1 and 7.1 floors only.</div>' : '';
   $('shares').innerHTML = note + floorN.map(n => row(n,false)).join('') + upN.map(n => row(n,true)).join('');
 }
 function buildTable() {
@@ -416,8 +461,49 @@ function buildLanes() {
   h += `<line id="cursor" x1="0" x2="0" y1="0" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`;
   lanes.innerHTML = h;
 }
+/* glow 0..1 for each speaker of the chosen layout, from what it plays right now */
+let SG = {};
+function speakerGlow() {
+  const lvl = levelsUsable(), {tot, sum} = layoutPowers(layIdx, lvl); SG = {};
+  for (const k in tot) {
+    const p = tot[k];
+    SG[k] = lvl ? (p > 0 ? cl((10*Math.log10(p) + 50) / 40, 0, 1) : 0) : (sum > 0 ? cl(Math.sqrt(p / sum) * 1.4, 0, 1) : 0);
+  }
+  return {tot, lvl};
+}
+const glowSvg = (x, y, r, k, col) => { const g = SG[k] || 0; return g > 0.02 ? `<circle cx="${x}" cy="${y}" r="${(r*(1.4 + 1.6*g)).toFixed(1)}" fill="${col}" fill-opacity="${(0.18 + 0.32*g).toFixed(2)}"/>` : ''; };
+const spkFill = (k, col) => { const g = SG[k] || 0; return g > 0.02 ? `fill="${col}" fill-opacity="${(0.25 + 0.75*g).toFixed(2)}"` : 'fill="var(--bg)"'; };
+
+/* ---------- 1. height share: how much of the sound is in the height speakers ---------- */
+let hAcc = {up:0, all:0, lastT:null};
+/* height share of the mix itself, the same for every layout that has heights:
+   each object's sound goes up by its height (the same split the panner uses), plus the top-middle bed channels */
+function heightMix() {
+  const lvl = levelsUsable(); let up = 0, all = 0;
+  objs.forEach(o => {
+    const st = at(o, T); if (!st.a) return;
+    const p = lvl ? Math.pow(10, levelAt(allIds.indexOf(o.id), T) / 10) : 1;
+    up += p * s2(cl(q(st.p[2], 75), 0, 1)); all += p;
+  });
+  if (lvl) bedIds.forEach(id => {
+    const nm = BEDSPK[id]; if (!nm || nm === 'LFE') return;
+    const p = Math.pow(10, levelAt(allIds.indexOf(id), T) / 10); if (!(p > 0)) return;
+    all += p; if (nm === 'Ltm' || nm === 'Rtm') up += p;
+  });
+  return {up, all};
+}
+function heightStat() {
+  if (!$('hbar')) return;
+  const {up, all} = heightMix();
+  const dt = hAcc.lastT == null ? 0 : T - hAcc.lastT; hAcc.lastT = T;
+  if (dt > 0 && dt < 1 && all > 0) { hAcc.up += up * dt; hAcc.all += all * dt; }
+  const pc = v => (v < 0.1 ? (v*100).toFixed(1) : Math.round(v*100)) + '%', now = all > 0 ? up/all : 0, tt = hAcc.all > 0 ? hAcc.up/hAcc.all : 0;
+  $('hnow').textContent = all > 0 ? pc(now) : '-'; $('htot').textContent = hAcc.all > 0 ? pc(tt) : '-';
+  $('hbN').style.height = (now*100).toFixed(1) + '%'; $('hbT').style.height = (tt*100).toFixed(1) + '%';
+}
 function draw() {
   if (!objs.length) return;
+  speakerGlow(); heightStat();
   const o0 = parseL($('moff').value) || 0, hms = t => { t = Math.round(t); return Math.floor(t/3600) + ':' + String(Math.floor(t%3600/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); }, rem = Math.ceil(Math.max(0, dur - T - 0.001));
   $('rng').textContent = hms(o0) + ' - ' + hms(o0 + dur) + '  (' + fmtL(dur) + ')';
   if (liveOn) {   /* live: show it like a video player's buffer */
@@ -565,4 +651,5 @@ requestAnimationFrame(tick);
 window._v = {load, at, get objs() { return objs; }, setT: t => { T = t; draw(); }};
 if (!location.protocol.startsWith('http')) $('msg').textContent = 'Nothing to show yet. Start this page with one of the start files: "1 - Watch live with mpv", "2 - Watch live with Kodi" or "3b - Watch with receiver sound in mpv".';
 }
+try { setMeters(mset); } catch (e) {}
 </script></body></html>
